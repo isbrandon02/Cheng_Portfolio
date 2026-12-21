@@ -1,12 +1,9 @@
 "use client";
 
 import type { MouseEvent } from "react";
-import { useShortcutLabel } from "./useShortcutLabel";
 import {
-  aboutLine,
   education,
   experiences,
-  featuredWork,
   hackathonEntries,
   projectEntries,
   type PortfolioTabId,
@@ -22,69 +19,36 @@ function TechPills({ value }: { value: string }) {
   );
 }
 
-const featuredItems = featuredWork.map((id) => {
-  const experience = experiences.find((entry) => entry.id === id);
-  if (experience) {
-    return { id, kind: "Experience", title: experience.company, detail: experience.role };
-  }
-  const project = projectEntries.find((entry) => entry.id === id);
-  return { id, kind: "Project", title: project?.name ?? id, detail: project?.date ?? "" };
-});
-
 type PortfolioContentProps = {
-  onOpenSearch: () => void;
   onPeek: (id: PortfolioTabId, event: MouseEvent<HTMLElement>) => void;
 };
 
-export default function PortfolioContent({ onOpenSearch, onPeek }: PortfolioContentProps) {
-  const shortcut = useShortcutLabel();
+export default function PortfolioContent({ onPeek }: PortfolioContentProps) {
+  const peekLink = (id: PortfolioTabId, label: string) => (
+    <a aria-haspopup="dialog" className="hero-link" href={`#${id}`} onClick={(event) => onPeek(id, event)}>
+      {label}
+    </a>
+  );
+
   return (
     <div className="content-inner">
-      <section className="about-section portfolio-section" id="about" aria-labelledby="about-title">
+      <section className="about-section portfolio-section" data-theme="about" id="about" aria-labelledby="about-title">
         <div className="hero-copy">
           <h1 id="about-title">Brandon Cheng</h1>
-          <p className="hero-subtitle">CS @ Duke</p>
-          <p className="hero-subtitle">Software Engineer</p>
-          <p className="hero-about">{aboutLine}</p>
+          <p className="hero-subtitle">CS @ Duke · Software Engineer</p>
+          <p className="hero-about">
+            Previously built ML pipelines at {peekLink("paypal", "PayPal")} and automation software at{" "}
+            {peekLink("kalshi", "Kalshi")}.
+          </p>
         </div>
-
-        <div className="featured">
-          <p className="eyebrow">Featured work</p>
-          <div className="featured-grid">
-            {featuredItems.map((item) => (
-              <button
-                aria-haspopup="dialog"
-                className="feature-card"
-                key={item.id}
-                onClick={(event) => onPeek(item.id, event)}
-                type="button"
-              >
-                <span className="feature-kind">{item.kind}</span>
-                <span className="feature-title">{item.title}</span>
-                <span className="feature-detail">{item.detail}</span>
-                <span className="feature-peek" aria-hidden="true">
-                  Peek
-                  <svg viewBox="0 0 16 16">
-                    <path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <button className="kbd-hint" type="button" onClick={onOpenSearch}>
-          {shortcut ? (
-            <>
-              Press <kbd>{shortcut}</kbd> to search my work
-            </>
-          ) : (
-            "Tap to search my work"
-          )}
-        </button>
       </section>
 
-      <section className="detail-section tab-page portfolio-section" id="education" aria-labelledby="education-title">
+      <section
+        className="detail-section tab-page portfolio-section"
+        data-theme="education"
+        id="education"
+        aria-labelledby="education-title"
+      >
         <header className="section-heading">
           <p className="eyebrow">About me</p>
           <h2 id="education-title">Education</h2>
@@ -98,13 +62,19 @@ export default function PortfolioContent({ onOpenSearch, onPeek }: PortfolioCont
 
       {experiences.map((experience) => (
         <section
-          className="detail-section tab-page portfolio-section"
+          className="detail-section tab-page portfolio-section experience-page"
+          data-theme={experience.id}
           id={experience.id}
           key={experience.id}
           aria-labelledby={`${experience.id}-title`}
         >
+          <div className="experience-banner" aria-hidden="true">
+            <span className="experience-banner-mark">{experience.company.slice(0, 1)}</span>
+            <span className="experience-banner-meta">
+              {experience.role} · {experience.date}
+            </span>
+          </div>
           <header className="section-heading">
-            <p className="eyebrow">{experience.role}</p>
             <h2 id={`${experience.id}-title`}>
               <a
                 className="peek-link"
@@ -114,33 +84,26 @@ export default function PortfolioContent({ onOpenSearch, onPeek }: PortfolioCont
                 {experience.company}
               </a>
             </h2>
-            <p>{experience.date}</p>
+            <p className="sr-only">
+              {experience.role}, {experience.date}
+            </p>
           </header>
-          <TechPills value={experience.technologies} />
-          <div className="experience-details is-static">
-            <div>
-              <span className="detail-label">Contributions</span>
-              <ul>
-                {experience.contributions.map((contribution) => (
-                  <li key={contribution}>{contribution}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <span className="detail-label">Impact</span>
-              <p>{experience.impact}</p>
-              <a className="site-link" href={experience.website} rel="noreferrer" target="_blank">
-                Organization website
-                <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </div>
+          <p className="key-result">
+            <span className="detail-label">Key result</span>
+            {experience.impact}
+          </p>
+          <ul className="experience-bullets">
+            {experience.contributions.slice(0, 2).map((contribution) => (
+              <li key={contribution}>{contribution}</li>
+            ))}
+          </ul>
         </section>
       ))}
 
       {hackathonEntries.map((entry) => (
         <section
           className="detail-section tab-page portfolio-section"
+          data-theme={entry.id}
           id={entry.id}
           key={entry.id}
           aria-labelledby={`${entry.id}-title`}
@@ -158,6 +121,7 @@ export default function PortfolioContent({ onOpenSearch, onPeek }: PortfolioCont
       {projectEntries.map((entry) => (
         <section
           className="detail-section tab-page portfolio-section"
+          data-theme={entry.id}
           id={entry.id}
           key={entry.id}
           aria-labelledby={`${entry.id}-title`}

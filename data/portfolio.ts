@@ -3,9 +3,7 @@ export const education = {
 } as const;
 
 export const aboutLine =
-  "I build data pipelines, forecasting models and backend services — most recently at PayPal and Kalshi.";
-
-export const featuredWork = ["paypal", "kalshi", "chameleon"] as const;
+  "Previously built ML pipelines at PayPal and automation software at Kalshi.";
 
 export const contact = {
   github: "https://github.com/isbrandon02",

@@ -16,6 +16,7 @@ import PortfolioContent from "./PortfolioContent";
 import Sidebar from "./Sidebar";
 
 const INTRO_KEY = "portfolio-intro-seen";
+const SCROLL_KEYS = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "]);
 
 function shouldPlayIntro() {
   if (window.location.hash.length > 1) return false;
@@ -27,6 +28,11 @@ function shouldPlayIntro() {
     return false;
   }
   return true;
+}
+
+/** Restores focus, showing the focus ring only if the visitor was using the keyboard. */
+function restoreFocus(element: HTMLElement | null, focusVisible: boolean) {
+  element?.focus({ focusVisible, preventScroll: true } as FocusOptions);
 }
 
 function folderForTab(tab: PortfolioTabId): PortfolioFolderId {
@@ -76,9 +82,12 @@ export default function PortfolioLayout() {
   const peekOpenRef = useRef(false);
   const pendingSectionRef = useRef<PortfolioTabId | null>(null);
   const paletteReturnRef = useRef<HTMLElement | null>(null);
+  const paletteByPointerRef = useRef(false);
+  const peekByPointerRef = useRef(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [intro, setIntro] = useState(false);
   const activeTabRef = useRef<PortfolioTabId>("about");
+  const snapRestoreRef = useRef(0);
 
   const revealFolder = (tab: PortfolioTabId) => {
     setOpenFolder(folderForTab(tab));
@@ -129,13 +138,22 @@ export default function PortfolioLayout() {
       historyRef.current = [hash];
     });
 
+    const keepWindowAtTop = () => {
+      // Desktop scrolls only inside the card; undo any shift of the page behind it.
+      if (window.innerWidth > 900 && (window.scrollX !== 0 || window.scrollY !== 0)) {
+        window.scrollTo({ left: 0, top: 0, behavior: "instant" });
+      }
+    };
+
     main?.addEventListener("scroll", updateActiveSection, { passive: true });
     window.addEventListener("scroll", updateActiveSection, { passive: true });
+    window.addEventListener("scroll", keepWindowAtTop, { passive: true });
     window.addEventListener("resize", updateActiveSection);
     return () => {
       cancelAnimationFrame(initialFrame);
       main?.removeEventListener("scroll", updateActiveSection);
       window.removeEventListener("scroll", updateActiveSection);
+      window.removeEventListener("scroll", keepWindowAtTop);
       window.removeEventListener("resize", updateActiveSection);
     };
     // Initial hash scroll and scroll spy only need to bind once.
@@ -189,12 +207,56 @@ export default function PortfolioLayout() {
       event.preventDefault();
       if (peekOpenRef.current) return;
       setPaletteOpen((open) => {
-        if (!open) paletteReturnRef.current = document.activeElement as HTMLElement | null;
+        if (!open) {
+          paletteReturnRef.current = document.activeElement as HTMLElement | null;
+          paletteByPointerRef.current = false;
+        }
         return !open;
       });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    // On desktop only the card scrolls. Scroll the card directly for scrolling keys,
+    // wherever focus is, so the keys never move the page behind the card.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!SCROLL_KEYS.has(event.key)) return;
+      if (peekOpenRef.current || document.querySelector(".palette-layer, .intro-layer")) return;
+      const main = document.getElementById("main-content");
+      if (!main || getComputedStyle(main).overflowY === "visible") return;
+      const active = document.activeElement;
+      if (active?.closest("input, textarea, select, [contenteditable='true']")) return;
+      // Space activates a focused button or link.
+      if (event.key === " " && active?.closest("button, a, [role='button']")) return;
+
+      const page = main.clientHeight;
+      const up = event.key === "ArrowUp" || event.key === "PageUp" || (event.key === " " && event.shiftKey);
+      let top: number;
+      if (event.key === "Home") top = 0;
+      else if (event.key === "End") top = main.scrollHeight;
+      else {
+        const distance =
+          event.key === "ArrowUp" || event.key === "ArrowDown" ? 60 : event.key === " " ? page * 0.9 : page - 40;
+        top = main.scrollTop + (up ? -distance : distance);
+      }
+      event.preventDefault();
+      // Scroll snap would pull small keyboard steps back to the section start,
+      // so pause it while the keyboard scrolls and restore it once scrolling stops.
+      main.style.scrollSnapType = "none";
+      window.clearTimeout(snapRestoreRef.current);
+      snapRestoreRef.current = window.setTimeout(() => {
+        main.style.removeProperty("scroll-snap-type");
+      }, 600);
+      main.scrollTo({ top, behavior: "instant" });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.clearTimeout(snapRestoreRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -241,6 +303,7 @@ export default function PortfolioLayout() {
     window.scrollTo({ top: window.scrollY, behavior: "auto" });
     scrollRef.current = { page: page?.scrollTop ?? 0, window: window.scrollY };
     triggerRef.current = event.currentTarget;
+    peekByPointerRef.current = event.detail > 0;
     peekOpenRef.current = true;
     const rect = event.currentTarget.getBoundingClientRect();
     const origin =
@@ -250,26 +313,28 @@ export default function PortfolioLayout() {
     setPeek({ content, origin });
   };
 
-  const openPalette = () => {
+  const openPalette = (event: MouseEvent<HTMLElement>) => {
     paletteReturnRef.current = document.activeElement as HTMLElement | null;
+    paletteByPointerRef.current = event.detail > 0;
     setMenuOpen(false);
     setPaletteOpen(true);
   };
 
-  const closePalette = (restoreFocus = true) => {
+  const closePalette = (shouldRestore = true) => {
     setPaletteOpen(false);
-    if (restoreFocus) {
-      requestAnimationFrame(() => paletteReturnRef.current?.focus({ preventScroll: true }));
+    if (shouldRestore) {
+      const focusVisible = !paletteByPointerRef.current;
+      requestAnimationFrame(() => restoreFocus(paletteReturnRef.current, focusVisible));
     }
   };
 
   const finishIntro = useCallback(() => setIntro(false), []);
 
-  const closePeek = (restoreFocus = true) => {
+  const closePeek = (shouldRestore = true) => {
     peekOpenRef.current = false;
     setPeek(null);
     requestAnimationFrame(() => {
-      if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+      if (shouldRestore) restoreFocus(triggerRef.current, !peekByPointerRef.current);
     });
   };
 
@@ -280,7 +345,10 @@ export default function PortfolioLayout() {
   };
 
   return (
-    <div className={`arc-window${collapsed ? " is-collapsed" : ""}${menuOpen ? " is-menu-open" : ""}`}>
+    <div
+      className={`arc-window${collapsed ? " is-collapsed" : ""}${menuOpen ? " is-menu-open" : ""}`}
+      data-theme={activeTab}
+    >
       <Sidebar
         activeTab={activeTab}
         collapsed={collapsed}
@@ -303,8 +371,8 @@ export default function PortfolioLayout() {
         </button>
       ) : null}
       <main className="arc-stage">
-        <div className="arc-page" id="main-content">
-          <PortfolioContent onOpenSearch={openPalette} onPeek={openPeek} />
+        <div className="arc-page" id="main-content" tabIndex={-1}>
+          <PortfolioContent onPeek={openPeek} />
         </div>
       </main>
       {peek ? (

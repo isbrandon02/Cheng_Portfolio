@@ -10,7 +10,10 @@ function getLabel() {
   return /Mac|iPhone|iPad|iPod/i.test(platform) ? "⌘K" : "Ctrl K";
 }
 
-/** Keyboard shortcut for search on this device, or null on touch-only devices. */
+/**
+ * Search shortcut for this device: "⌘K" on Apple, "Ctrl K" elsewhere, null on touch-only devices.
+ * Null on the server too, so Windows visitors never see a ⌘K flash before hydration.
+ */
 export function useShortcutLabel() {
-  return useSyncExternalStore(subscribe, getLabel, () => "⌘K");
+  return useSyncExternalStore(subscribe, getLabel, () => null);
 }

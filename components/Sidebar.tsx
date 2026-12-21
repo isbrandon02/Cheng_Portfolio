@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import {
   pinnedLinks,
   sidebarFolders,
@@ -20,7 +21,7 @@ type SidebarProps = {
   onToggleMenu: () => void;
   onBack: () => void;
   onForward: () => void;
-  onOpenSearch: () => void;
+  onOpenSearch: (event: MouseEvent<HTMLElement>) => void;
 };
 
 function FolderIcon({ open }: { open: boolean }) {
@@ -98,7 +99,7 @@ export default function Sidebar({
 
       <button
         aria-haspopup="dialog"
-        aria-keyshortcuts="Meta+K Control+K"
+        aria-keyshortcuts={shortcut?.startsWith("⌘") ? "Meta+K" : "Control+K"}
         className="sidebar-search"
         id="sidebar-search"
         type="button"
@@ -110,11 +111,6 @@ export default function Sidebar({
       </button>
 
       <div className="sidebar-body">
-        <a className="space-name" href="#about" onClick={(event) => { event.preventDefault(); onNavigate("about"); }}>
-          <span className="space-icon" aria-hidden="true">B</span>
-          <span>Brandon Cheng</span>
-        </a>
-
         <nav className="pin-grid" aria-label="Pinned">
           {pinnedLinks.map((pin) => {
             const external = !pin.href.startsWith("#");
