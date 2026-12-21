@@ -1,14 +1,74 @@
-export const portfolioSections = [
-  { id: "about", number: "01", label: "About" },
-  { id: "experience", number: "02", label: "Experience" },
-  { id: "hackathons", number: "03", label: "Hackathons" },
-  { id: "projects", number: "04", label: "Projects" },
+export const education = {
+  school: "Duke University",
+} as const;
+
+export const aboutLine =
+  "I build data pipelines, forecasting models and backend services — most recently at PayPal and Kalshi.";
+
+export const featuredWork = ["paypal", "kalshi", "chameleon"] as const;
+
+export const contact = {
+  github: "https://github.com/isbrandon02",
+  linkedin: "https://linkedin.com/in/bcheng1102",
+  /** Add the PDF at public/resume.pdf. */
+  resume: "/resume.pdf",
+  /** "Email me" stays hidden in search until this is filled in. */
+  email: "",
+};
+
+export const pinnedLinks = [
+  { label: "GitHub", icon: "github", href: contact.github },
+  { label: "LinkedIn", icon: "linkedin", href: contact.linkedin },
+  { label: "Resume", icon: "resume", href: contact.resume },
 ] as const;
 
-export type PortfolioSectionId = (typeof portfolioSections)[number]["id"];
+export const sidebarFolders = [
+  {
+    id: "about-me",
+    label: "About me",
+    tabs: [
+      { id: "about", label: "About", subtitle: "Portfolio" },
+      { id: "education", label: "Education", subtitle: education.school },
+    ],
+  },
+  {
+    id: "experience",
+    label: "Experience",
+    tabs: [
+      { id: "paypal", label: "PayPal", subtitle: "Software Engineer Intern" },
+      { id: "kalshi", label: "Kalshi", subtitle: "Markets Engineer Intern" },
+      { id: "duke-it", label: "Duke IT Security Office", subtitle: "Full-Stack Software Engineer Intern" },
+    ],
+  },
+  {
+    id: "hackathons",
+    label: "Hackathons",
+    tabs: [{ id: "cuhackit", label: "CUhackit", subtitle: "February 2026" }],
+  },
+  {
+    id: "projects",
+    label: "Projects",
+    tabs: [
+      { id: "chameleon", label: "Chameleon", subtitle: "February 2026" },
+      { id: "mips-cpu", label: "MIPS CPU", subtitle: "March 2025" },
+    ],
+  },
+] as const;
+
+export type PortfolioTabId = (typeof sidebarFolders)[number]["tabs"][number]["id"];
+export type PortfolioFolderId = (typeof sidebarFolders)[number]["id"];
+
+export const portfolioTabs = sidebarFolders.flatMap((folder) =>
+  folder.tabs.map((tab) => ({ ...tab, folderId: folder.id })),
+);
+
+export function isPortfolioTabId(value: string): value is PortfolioTabId {
+  return portfolioTabs.some((tab) => tab.id === value);
+}
 
 export const experiences = [
   {
+    id: "paypal",
     company: "PayPal",
     role: "Software Engineer Intern",
     date: "May — August 2026",
@@ -21,6 +81,7 @@ export const experiences = [
     website: "https://www.paypal.com/",
   },
   {
+    id: "kalshi",
     company: "Kalshi",
     role: "Markets Engineer Intern",
     date: "December 2025 — May 2026",
@@ -33,6 +94,7 @@ export const experiences = [
     website: "https://kalshi.com/",
   },
   {
+    id: "duke-it",
     company: "Duke IT Security Office",
     role: "Full-Stack Software Engineer Intern",
     date: "May — July 2025",
@@ -48,6 +110,7 @@ export const experiences = [
 
 export const hackathonEntries = [
   {
+    id: "cuhackit",
     name: "CUhackit",
     date: "February 2026",
     description: "Built Chameleon, an AI-assisted video sponsorship platform that won two tracks.",
@@ -57,12 +120,14 @@ export const hackathonEntries = [
 
 export const projectEntries = [
   {
+    id: "chameleon",
     name: "Chameleon",
     date: "February 2026",
     description: "An event-driven platform that detects natural ad insertion scenes in video and creates scene-preserving edits. A React marketplace lets creators review brand offers and trigger AI video edits.",
     technologies: "AWS EventBridge · Lambda · DynamoDB · S3 · TwelveLabs · Runway · React · FastAPI",
   },
   {
+    id: "mips-cpu",
     name: "16-bit MIPS-Style CPU in Logisim",
     date: "March 2025",
     description: "Designed a 16-bit CPU with a full R/I/J instruction set, custom ALU, ripple-carry adder, barrel shifter, and an 8-register file. Verified it with a 16-instruction test program and ROM/RAM, TTY, and keyboard I/O.",

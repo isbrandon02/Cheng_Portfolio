@@ -1,145 +1,184 @@
 "use client";
 
-import Image from "next/image";
-import { useState } from "react";
-import { experiences, hackathonEntries, projectEntries } from "@/data/portfolio";
+import type { MouseEvent } from "react";
+import { useShortcutLabel } from "./useShortcutLabel";
+import {
+  aboutLine,
+  education,
+  experiences,
+  featuredWork,
+  hackathonEntries,
+  projectEntries,
+  type PortfolioTabId,
+} from "@/data/portfolio";
 
-const aboutImages = [
-  {
-    src: "/hike.jpg",
-    alt: "Brandon hiking through a forested mountain landscape",
-  },
-  {
-    src: "/mewtwo.jpg",
-    alt: "Brandon smiling at a Mewtwo exhibit",
-  },
-  {
-    src: "/Solo.JPG",
-    alt: "Portrait of Brandon outdoors at night",
-  },
-];
-
-function SectionHeading({ number, label, id }: { number: string; label: string; id: string }) {
+function TechPills({ value }: { value: string }) {
   return (
-    <div className="section-heading">
-      <span className="section-number">{number}</span>
-      <h2 id={id}>{label}</h2>
-    </div>
+    <ul className="tech-pills">
+      {value.split(" · ").map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
   );
 }
 
-export default function PortfolioContent() {
-  const [openExperience, setOpenExperience] = useState<string | null>(null);
+const featuredItems = featuredWork.map((id) => {
+  const experience = experiences.find((entry) => entry.id === id);
+  if (experience) {
+    return { id, kind: "Experience", title: experience.company, detail: experience.role };
+  }
+  const project = projectEntries.find((entry) => entry.id === id);
+  return { id, kind: "Project", title: project?.name ?? id, detail: project?.date ?? "" };
+});
 
+type PortfolioContentProps = {
+  onOpenSearch: () => void;
+  onPeek: (id: PortfolioTabId, event: MouseEvent<HTMLElement>) => void;
+};
+
+export default function PortfolioContent({ onOpenSearch, onPeek }: PortfolioContentProps) {
+  const shortcut = useShortcutLabel();
   return (
     <div className="content-inner">
       <section className="about-section portfolio-section" id="about" aria-labelledby="about-title">
-        <div className="hero-labels">
-          <div className="hero-meta"><span>PORTFOLIO</span></div>
-          <p className="section-number hero-number">01 / ABOUT</p>
+        <div className="hero-copy">
+          <h1 id="about-title">Brandon Cheng</h1>
+          <p className="hero-subtitle">CS @ Duke</p>
+          <p className="hero-subtitle">Software Engineer</p>
+          <p className="hero-about">{aboutLine}</p>
         </div>
-        <h1 id="about-title">Hi,<br />I'm Brandon<span className="hero-signature-dot">.</span></h1>
-        <div className="about-images" role="group" aria-label="Photos of Brandon">
-          {aboutImages.map((image) => (
-            <figure className="about-image" key={image.src}>
-              <div className="about-image-frame">
-                <Image
-                  alt={image.alt}
-                  className="about-image-source"
-                  fill
-                  sizes="(max-width: 760px) 50vw, (max-width: 1100px) 30vw, 28vw"
-                  src={image.src}
-                />
-              </div>
-            </figure>
-          ))}
-        </div>
-        <div className="hero-bottom">
-          <p className="hero-prompt">SCROLL TO EXPLORE <span aria-hidden="true">↓</span></p>
-        </div>
-      </section>
 
-      <section className="portfolio-section detail-section" id="experience" aria-labelledby="experience-title">
-        <SectionHeading id="experience-title" number="02" label="Experience" />
-        <p className="section-intro">A record of places, people, and problems that shaped the work.</p>
-        <div className="experience-list">
-          {experiences.map((experience, index) => (
-            <article className={`experience-entry${openExperience === experience.company ? " is-open" : ""}`} key={experience.company}>
+        <div className="featured">
+          <p className="eyebrow">Featured work</p>
+          <div className="featured-grid">
+            {featuredItems.map((item) => (
               <button
-                aria-controls={`experience-details-${index}`}
-                aria-expanded={openExperience === experience.company}
-                className="experience-trigger"
-                onClick={() => setOpenExperience(openExperience === experience.company ? null : experience.company)}
+                aria-haspopup="dialog"
+                className="feature-card"
+                key={item.id}
+                onClick={(event) => onPeek(item.id, event)}
                 type="button"
               >
-                <span className="entry-index">0{index + 1}</span>
-                <span className="entry-main">
-                  <span className="entry-company" role="heading" aria-level={3}>{experience.company}</span>
-                  <span className="entry-role">{experience.role}</span>
-                  <span className="entry-tech">{experience.technologies}</span>
+                <span className="feature-kind">{item.kind}</span>
+                <span className="feature-title">{item.title}</span>
+                <span className="feature-detail">{item.detail}</span>
+                <span className="feature-peek" aria-hidden="true">
+                  Peek
+                  <svg viewBox="0 0 16 16">
+                    <path d="M5 11 11 5M6 5h5v5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </span>
-                <span className="entry-date">{experience.date}</span>
-                <span className="experience-toggle" aria-hidden="true">{openExperience === experience.company ? "−" : "+"}</span>
               </button>
-              <div
-                className="experience-details"
-                hidden={openExperience !== experience.company}
-                id={`experience-details-${index}`}
+            ))}
+          </div>
+        </div>
+
+        <button className="kbd-hint" type="button" onClick={onOpenSearch}>
+          {shortcut ? (
+            <>
+              Press <kbd>{shortcut}</kbd> to search my work
+            </>
+          ) : (
+            "Tap to search my work"
+          )}
+        </button>
+      </section>
+
+      <section className="detail-section tab-page portfolio-section" id="education" aria-labelledby="education-title">
+        <header className="section-heading">
+          <p className="eyebrow">About me</p>
+          <h2 id="education-title">Education</h2>
+        </header>
+        <article className="item-card is-static">
+          <div className="item-card-top">
+            <h3>{education.school}</h3>
+          </div>
+        </article>
+      </section>
+
+      {experiences.map((experience) => (
+        <section
+          className="detail-section tab-page portfolio-section"
+          id={experience.id}
+          key={experience.id}
+          aria-labelledby={`${experience.id}-title`}
+        >
+          <header className="section-heading">
+            <p className="eyebrow">{experience.role}</p>
+            <h2 id={`${experience.id}-title`}>
+              <a
+                className="peek-link"
+                href={`#${experience.id}`}
+                onClick={(event) => onPeek(experience.id, event)}
               >
-                <div className="experience-detail-block">
-                  <span className="experience-detail-label">CONTRIBUTIONS</span>
-                  <ul>
-                    {experience.contributions.map((contribution) => <li key={contribution}>{contribution}</li>)}
-                  </ul>
-                </div>
-                <div className="experience-detail-block">
-                  <span className="experience-detail-label">IMPACT</span>
-                  <p>{experience.impact}</p>
-                </div>
-                <a className="experience-site-link" href={experience.website} rel="noreferrer" target="_blank">
-                  Organization website <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+                {experience.company}
+              </a>
+            </h2>
+            <p>{experience.date}</p>
+          </header>
+          <TechPills value={experience.technologies} />
+          <div className="experience-details is-static">
+            <div>
+              <span className="detail-label">Contributions</span>
+              <ul>
+                {experience.contributions.map((contribution) => (
+                  <li key={contribution}>{contribution}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <span className="detail-label">Impact</span>
+              <p>{experience.impact}</p>
+              <a className="site-link" href={experience.website} rel="noreferrer" target="_blank">
+                Organization website
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+        </section>
+      ))}
 
-      <section className="portfolio-section detail-section" id="hackathons" aria-labelledby="hackathons-title">
-        <SectionHeading id="hackathons-title" number="03" label="Hackathons" />
-        <p className="section-intro">Selected builds and moments from collaborative sprints.</p>
-        <div className="editorial-list">
-          {hackathonEntries.map((entry, index) => (
-            <article className="editorial-entry" key={entry.name}>
-              <span className="entry-index">0{index + 1}</span>
-              <div>
-                <h3>{entry.name}</h3>
-                <p>{entry.date} · {entry.description}</p>
-                <span className="entry-tech">{entry.technologies}</span>
-              </div>
-              <span className="entry-arrow" aria-hidden="true">↗</span>
-            </article>
-          ))}
-        </div>
-      </section>
+      {hackathonEntries.map((entry) => (
+        <section
+          className="detail-section tab-page portfolio-section"
+          id={entry.id}
+          key={entry.id}
+          aria-labelledby={`${entry.id}-title`}
+        >
+          <header className="section-heading">
+            <p className="eyebrow">Hackathons</p>
+            <h2 id={`${entry.id}-title`}>{entry.name}</h2>
+            <p>{entry.date}</p>
+          </header>
+          <p className="tab-description">{entry.description}</p>
+          <TechPills value={entry.technologies} />
+        </section>
+      ))}
 
-      <section className="portfolio-section detail-section projects-section" id="projects" aria-labelledby="projects-title">
-        <SectionHeading id="projects-title" number="04" label="Projects" />
-        <p className="section-intro">A selection of things made with care and curiosity.</p>
-        <div className="editorial-list">
-          {projectEntries.map((entry, index) => (
-            <article className="editorial-entry project-entry" key={entry.name}>
-              <span className="entry-index">0{index + 1}</span>
-              <div>
-                <h3>{entry.name}</h3>
-                <p>{entry.date} · {entry.description}</p>
-                <span className="entry-tech">{entry.technologies}</span>
-              </div>
-              <span className="entry-arrow" aria-hidden="true">↗</span>
-            </article>
-          ))}
-        </div>
-      </section>
+      {projectEntries.map((entry) => (
+        <section
+          className="detail-section tab-page portfolio-section"
+          id={entry.id}
+          key={entry.id}
+          aria-labelledby={`${entry.id}-title`}
+        >
+          <header className="section-heading">
+            <p className="eyebrow">Projects</p>
+            <h2 id={`${entry.id}-title`}>
+              <a
+                className="peek-link"
+                href={`#${entry.id}`}
+                onClick={(event) => onPeek(entry.id, event)}
+              >
+                {entry.name}
+              </a>
+            </h2>
+            <p>{entry.date}</p>
+          </header>
+          <p className="tab-description">{entry.description}</p>
+          <TechPills value={entry.technologies} />
+        </section>
+      ))}
     </div>
   );
 }
