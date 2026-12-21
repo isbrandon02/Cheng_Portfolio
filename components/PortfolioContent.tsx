@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEvent } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import {
   education,
   experiences,
@@ -8,141 +8,233 @@ import {
   projectEntries,
   type PortfolioTabId,
 } from "@/data/portfolio";
-
-function TechPills({ value }: { value: string }) {
-  return (
-    <ul className="tech-pills">
-      {value.split(" · ").map((item) => (
-        <li key={item}>{item}</li>
-      ))}
-    </ul>
-  );
-}
+import ExperienceTimeline from "./ExperienceTimeline";
 
 type PortfolioContentProps = {
   onPeek: (id: PortfolioTabId, event: MouseEvent<HTMLElement>) => void;
+  highlightedRow: PortfolioTabId | null;
+  highlightKey: number;
+  openExperienceId: (typeof experiences)[number]["id"] | null;
+  onToggleExperience: (id: (typeof experiences)[number]["id"]) => void;
+  onOpenExperience: (id: (typeof experiences)[number]["id"]) => void;
 };
 
-export default function PortfolioContent({ onPeek }: PortfolioContentProps) {
-  const peekLink = (id: PortfolioTabId, label: string) => (
-    <a aria-haspopup="dialog" className="hero-link" href={`#${id}`} onClick={(event) => onPeek(id, event)}>
+type RowProps = {
+  id: PortfolioTabId;
+  title: string;
+  meta: string;
+  date?: string;
+  result?: { value: string; label: string };
+  line: string;
+  accent: string;
+  highlighted: boolean;
+  highlightKey: number;
+  onPeek?: (id: PortfolioTabId, event: MouseEvent<HTMLElement>) => void;
+};
+
+function RowContent({ title, meta, date, result, line }: Omit<RowProps, "id" | "accent" | "highlighted" | "highlightKey" | "onPeek">) {
+  return (
+    <>
+      <span className="folder-row-accent" aria-hidden="true" />
+      <span className="folder-row-main">
+        <span className="folder-row-title">{title}</span>
+        {meta ? <span className="folder-row-meta">{meta}</span> : null}
+        {date ? <span className="folder-row-date">{date}</span> : null}
+        {line ? <span className="folder-row-line">{line}</span> : null}
+      </span>
+      {result ? (
+        <span className="folder-row-result">
+          <span className="folder-row-result-value">{result.value}</span>
+          <span className="folder-row-result-label">{result.label}</span>
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function FolderRow({ id, accent, highlighted, highlightKey, onPeek, ...content }: RowProps) {
+  const className = `folder-item${highlighted ? " is-highlighted" : ""}${onPeek ? " is-clickable" : ""}`;
+  const style = { "--row-accent": accent } as CSSProperties;
+  const flash = highlighted ? <span className="folder-item-flash" key={highlightKey} aria-hidden="true" /> : null;
+
+  if (!onPeek) {
+    return (
+      <article className={className} id={id} style={style}>
+        {flash}
+        <RowContent {...content} />
+      </article>
+    );
+  }
+
+  return (
+    <button
+      aria-haspopup="dialog"
+      className={className}
+      id={id}
+      onClick={(event) => onPeek(id, event)}
+      style={style}
+      type="button"
+    >
+      {flash}
+      <RowContent {...content} />
+      <span className="sr-only">Open details</span>
+    </button>
+  );
+}
+
+const accents: Record<string, string> = {
+  cuhackit: "#b63d68",
+  chameleon: "#1f7a5c",
+  "mips-cpu": "#a8561d",
+  education: "#5b54e6",
+};
+
+export default function PortfolioContent({
+  onPeek,
+  highlightedRow,
+  highlightKey,
+  openExperienceId,
+  onToggleExperience,
+  onOpenExperience,
+}: PortfolioContentProps) {
+  const experienceLink = (id: (typeof experiences)[number]["id"], label: string) => (
+    <a
+      className="hero-link"
+      href={`#${id}`}
+      onClick={(event) => {
+        event.preventDefault();
+        onOpenExperience(id);
+      }}
+    >
       {label}
     </a>
   );
 
+  const rowState = (id: PortfolioTabId) => ({
+    highlighted: highlightedRow === id,
+    highlightKey,
+  });
+
   return (
     <div className="content-inner">
-      <section className="about-section portfolio-section" data-theme="about" id="about" aria-labelledby="about-title">
-        <div className="hero-copy">
-          <h1 id="about-title">Brandon Cheng</h1>
-          <p className="hero-subtitle">CS @ Duke · Software Engineer</p>
-          <p className="hero-about">
-            Previously built ML pipelines at {peekLink("paypal", "PayPal")} and automation software at{" "}
-            {peekLink("kalshi", "Kalshi")}.
-          </p>
+      <section
+        className="about-section portfolio-section folder-page"
+        data-folder="home"
+        data-theme="home"
+        id="home-page"
+        aria-labelledby="home-title"
+      >
+        <div className="folder-page-inner" id="about">
+          <div className="hero-copy">
+            <h1 id="home-title">Brandon Cheng</h1>
+            <p className="hero-subtitle">CS @ Duke · Software Engineer</p>
+            <p className="hero-about">
+              Previously built ML pipelines at {experienceLink("paypal", "PayPal")} and automation software at{" "}
+              {experienceLink("kalshi", "Kalshi")}.
+            </p>
+          </div>
         </div>
       </section>
 
       <section
-        className="detail-section tab-page portfolio-section"
-        data-theme="education"
-        id="education"
-        aria-labelledby="education-title"
+        className="detail-section portfolio-section folder-page"
+        data-folder="about-me"
+        data-theme="about-me"
+        id="about-page"
+        aria-labelledby="about-title"
       >
-        <header className="section-heading">
-          <p className="eyebrow">About me</p>
-          <h2 id="education-title">Education</h2>
-        </header>
-        <article className="item-card is-static">
-          <div className="item-card-top">
-            <h3>{education.school}</h3>
+        <div className="folder-page-inner">
+          <header className="section-heading">
+            <h2 id="about-title">About me</h2>
+          </header>
+          <div className="about-education">
+            <h3 className="folder-subtitle">Education</h3>
+            <div className="folder-rows">
+              <FolderRow
+                accent={accents.education}
+                id="education"
+                line=""
+                meta=""
+                title={education.school}
+                {...rowState("education")}
+              />
+            </div>
           </div>
-        </article>
+        </div>
       </section>
 
-      {experiences.map((experience) => (
-        <section
-          className="detail-section tab-page portfolio-section experience-page"
-          data-theme={experience.id}
-          id={experience.id}
-          key={experience.id}
-          aria-labelledby={`${experience.id}-title`}
-        >
-          <div className="experience-banner" aria-hidden="true">
-            <span className="experience-banner-mark">{experience.company.slice(0, 1)}</span>
-            <span className="experience-banner-meta">
-              {experience.role} · {experience.date}
-            </span>
-          </div>
+      <section
+        className="detail-section portfolio-section folder-page"
+        data-folder="experience"
+        data-theme="experience"
+        id="experience"
+        aria-labelledby="experience-title"
+      >
+        <div className="folder-page-inner">
           <header className="section-heading">
-            <h2 id={`${experience.id}-title`}>
-              <a
-                className="peek-link"
-                href={`#${experience.id}`}
-                onClick={(event) => onPeek(experience.id, event)}
-              >
-                {experience.company}
-              </a>
-            </h2>
-            <p className="sr-only">
-              {experience.role}, {experience.date}
-            </p>
+            <h2 id="experience-title">Experience</h2>
           </header>
-          <p className="key-result">
-            <span className="detail-label">Key result</span>
-            {experience.impact}
-          </p>
-          <ul className="experience-bullets">
-            {experience.contributions.slice(0, 2).map((contribution) => (
-              <li key={contribution}>{contribution}</li>
+          <ExperienceTimeline onToggle={onToggleExperience} openId={openExperienceId} />
+        </div>
+      </section>
+
+      <section
+        className="detail-section portfolio-section folder-page"
+        data-folder="hackathons"
+        data-theme="hackathons"
+        id="hackathons"
+        aria-labelledby="hackathons-title"
+      >
+        <div className="folder-page-inner">
+          <header className="section-heading">
+            <h2 id="hackathons-title">Hackathons</h2>
+          </header>
+          <div className="folder-rows">
+            {hackathonEntries.map((entry) => (
+              <FolderRow
+                accent={accents[entry.id]}
+                date={entry.date}
+                id={entry.id}
+                key={entry.id}
+                line={entry.description}
+                meta={entry.technologies}
+                onPeek={onPeek}
+                title={entry.name}
+                {...rowState(entry.id)}
+              />
             ))}
-          </ul>
-        </section>
-      ))}
+          </div>
+        </div>
+      </section>
 
-      {hackathonEntries.map((entry) => (
-        <section
-          className="detail-section tab-page portfolio-section"
-          data-theme={entry.id}
-          id={entry.id}
-          key={entry.id}
-          aria-labelledby={`${entry.id}-title`}
-        >
+      <section
+        className="detail-section portfolio-section folder-page"
+        data-folder="projects"
+        data-theme="projects"
+        id="projects"
+        aria-labelledby="projects-title"
+      >
+        <div className="folder-page-inner">
           <header className="section-heading">
-            <p className="eyebrow">Hackathons</p>
-            <h2 id={`${entry.id}-title`}>{entry.name}</h2>
-            <p>{entry.date}</p>
+            <h2 id="projects-title">Projects</h2>
           </header>
-          <p className="tab-description">{entry.description}</p>
-          <TechPills value={entry.technologies} />
-        </section>
-      ))}
-
-      {projectEntries.map((entry) => (
-        <section
-          className="detail-section tab-page portfolio-section"
-          data-theme={entry.id}
-          id={entry.id}
-          key={entry.id}
-          aria-labelledby={`${entry.id}-title`}
-        >
-          <header className="section-heading">
-            <p className="eyebrow">Projects</p>
-            <h2 id={`${entry.id}-title`}>
-              <a
-                className="peek-link"
-                href={`#${entry.id}`}
-                onClick={(event) => onPeek(entry.id, event)}
-              >
-                {entry.name}
-              </a>
-            </h2>
-            <p>{entry.date}</p>
-          </header>
-          <p className="tab-description">{entry.description}</p>
-          <TechPills value={entry.technologies} />
-        </section>
-      ))}
+          <div className="folder-rows">
+            {projectEntries.map((entry) => (
+              <FolderRow
+                accent={accents[entry.id]}
+                date={entry.date}
+                id={entry.id}
+                key={entry.id}
+                line={entry.description}
+                meta={entry.technologies}
+                onPeek={onPeek}
+                title={entry.name}
+                {...rowState(entry.id)}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

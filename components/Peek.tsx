@@ -5,7 +5,9 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 export type PeekContent = {
   id: string;
   title: string;
+  subtitle?: string;
   summary: string;
+  bullets: string[];
   technologies: string;
   links: { label: string; href: string }[];
 };
@@ -75,12 +77,22 @@ export default function Peek({ content, origin, onClose, onOpenSection }: PeekPr
         role="dialog"
       >
         <div className="peek-top">
-          <h2 id="peek-title">{content.title}</h2>
+          <div>
+            <h2 id="peek-title">{content.title}</h2>
+            {content.subtitle ? <p className="peek-subtitle">{content.subtitle}</p> : null}
+          </div>
           <button className="peek-close" type="button" onClick={onClose} aria-label="Close preview">
             ×
           </button>
         </div>
         <p className="peek-summary">{content.summary}</p>
+        {content.bullets.length > 0 ? (
+          <ul className="peek-bullets">
+            {content.bullets.map((bullet) => (
+              <li key={bullet}>{bullet}</li>
+            ))}
+          </ul>
+        ) : null}
         <ul className="tech-pills">
           {content.technologies.split(" · ").map((item) => (
             <li key={item}>{item}</li>

@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   experiences,
+  hackathonEntries,
   isPortfolioTabId,
   portfolioTabs,
   projectEntries,
+  sidebarFolders,
   type PortfolioFolderId,
   type PortfolioTabId,
 } from "@/data/portfolio";
@@ -15,19 +17,10 @@ import Peek, { type PeekContent } from "./Peek";
 import PortfolioContent from "./PortfolioContent";
 import Sidebar from "./Sidebar";
 
-const INTRO_KEY = "portfolio-intro-seen";
 const SCROLL_KEYS = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "]);
 
 function shouldPlayIntro() {
-  if (window.location.hash.length > 1) return false;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  try {
-    if (window.localStorage.getItem(INTRO_KEY)) return false;
-    window.localStorage.setItem(INTRO_KEY, "1");
-  } catch {
-    return false;
-  }
-  return true;
+  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /** Restores focus, showing the focus ring only if the visitor was using the keyboard. */
@@ -36,7 +29,19 @@ function restoreFocus(element: HTMLElement | null, focusVisible: boolean) {
 }
 
 function folderForTab(tab: PortfolioTabId): PortfolioFolderId {
-  return portfolioTabs.find((item) => item.id === tab)?.folderId ?? "about-me";
+  return portfolioTabs.find((item) => item.id === tab)?.folderId ?? "home";
+}
+
+const folderPages: Record<PortfolioFolderId, string> = {
+  home: "home-page",
+  "about-me": "about-page",
+  experience: "experience",
+  hackathons: "hackathons",
+  projects: "projects",
+};
+
+function isFolderId(value: string): value is PortfolioFolderId {
+  return sidebarFolders.some((folder) => folder.id === value);
 }
 
 function peekContent(id: PortfolioTabId): PeekContent | null {
@@ -45,9 +50,24 @@ function peekContent(id: PortfolioTabId): PeekContent | null {
     return {
       id,
       title: experience.company,
+      subtitle: `${experience.role} · ${experience.date}`,
       summary: experience.impact,
+      bullets: [...experience.contributions],
       technologies: experience.technologies,
-      links: [{ label: "Organization website", href: experience.website }],
+      links: [{ label: `${experience.company} website`, href: experience.website }],
+    };
+  }
+
+  const hackathon = hackathonEntries.find((entry) => entry.id === id);
+  if (hackathon) {
+    return {
+      id,
+      title: hackathon.name,
+      subtitle: hackathon.date,
+      summary: hackathon.description,
+      bullets: [],
+      technologies: hackathon.technologies,
+      links: [],
     };
   }
 
@@ -56,7 +76,9 @@ function peekContent(id: PortfolioTabId): PeekContent | null {
   return {
     id,
     title: project.name,
+    subtitle: project.date,
     summary: project.description,
+    bullets: [],
     technologies: project.technologies,
     links: [],
   };
@@ -67,17 +89,19 @@ function scrollBehavior(): ScrollBehavior {
 }
 
 export default function PortfolioLayout() {
-  const [activeTab, setActiveTab] = useState<PortfolioTabId>("about");
+  const [activeFolder, setActiveFolder] = useState<PortfolioFolderId>("home");
+  const [openExperienceId, setOpenExperienceId] = useState<(typeof experiences)[number]["id"] | null>("paypal");
+  const [highlightedRow, setHighlightedRow] = useState<PortfolioTabId | null>(null);
+  const [highlightKey, setHighlightKey] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [openFolder, setOpenFolder] = useState<PortfolioFolderId | null>("about-me");
   const [peek, setPeek] = useState<{
     content: PeekContent;
     origin: { x: number; y: number };
   } | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const scrollRef = useRef({ page: 0, window: 0 });
-  const historyRef = useRef<PortfolioTabId[]>(["about"]);
+  const historyRef = useRef<string[]>(["home"]);
   const historyIndexRef = useRef(0);
   const peekOpenRef = useRef(false);
   const pendingSectionRef = useRef<PortfolioTabId | null>(null);
@@ -86,19 +110,80 @@ export default function PortfolioLayout() {
   const peekByPointerRef = useRef(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [intro, setIntro] = useState(false);
-  const activeTabRef = useRef<PortfolioTabId>("about");
+  const activeFolderRef = useRef<PortfolioFolderId>("home");
   const snapRestoreRef = useRef(0);
+  const highlightTimerRef = useRef(0);
 
-  const revealFolder = (tab: PortfolioTabId) => {
-    setOpenFolder(folderForTab(tab));
+  const flashRow = (tab: PortfolioTabId) => {
+    setHighlightedRow(tab);
+    setHighlightKey((key) => key + 1);
+    window.clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = window.setTimeout(() => setHighlightedRow(null), 1800);
   };
 
-  const scrollToTab = (tab: PortfolioTabId, updateHash = true) => {
-    activeTabRef.current = tab;
-    setActiveTab(tab);
-    revealFolder(tab);
-    document.getElementById(tab)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+  const scrollElementToStart = (element: HTMLElement, behavior: ScrollBehavior) => {
+    const main = document.getElementById("main-content");
+    if (main && window.innerWidth > 900 && getComputedStyle(main).overflowY !== "visible") {
+      const top = element.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+      main.scrollTo({ top, behavior });
+    } else {
+      element.scrollIntoView({ behavior, block: "start" });
+    }
+  };
+
+  const scrollToFolderPage = (
+    folder: PortfolioFolderId,
+    behavior: ScrollBehavior = scrollBehavior(),
+    updateHash = true,
+  ) => {
+    activeFolderRef.current = folder;
+    setActiveFolder(folder);
+    const page = document.getElementById(folderPages[folder]);
+    if (page) scrollElementToStart(page, behavior);
+    if (updateHash) window.history.replaceState(null, "", `#${folder}`);
+  };
+
+  const scrollToTab = (
+    tab: PortfolioTabId,
+    updateHash = true,
+    highlight = true,
+    behavior: ScrollBehavior = scrollBehavior(),
+  ) => {
+    const folder = folderForTab(tab);
+    const experience = experiences.find((entry) => entry.id === tab);
+    if (experience) setOpenExperienceId(experience.id);
+    scrollToFolderPage(folder, behavior, false);
+    if (highlight && !experience) flashRow(tab);
+
+    // Search results jump to their card when it would otherwise sit outside the visible area.
+    const card = document.getElementById(tab);
+    const page = document.getElementById(folderPages[folder]);
+    if (card && page && card !== page && tab !== "about") {
+      const main = document.getElementById("main-content");
+      const desktop = window.innerWidth > 900 && main && getComputedStyle(main).overflowY !== "visible";
+      const viewTop = desktop && main ? main.getBoundingClientRect().top : window.innerWidth <= 900 ? 94 : 0;
+      const viewBottom = desktop && main ? main.getBoundingClientRect().bottom : window.innerHeight;
+      const pageTop = page.getBoundingClientRect().top;
+      const cardRect = card.getBoundingClientRect();
+      const offsetWithinPage = cardRect.top - pageTop;
+      const projectedTop = viewTop + offsetWithinPage;
+      const projectedBottom = projectedTop + cardRect.height;
+      if (projectedTop < viewTop || projectedBottom > viewBottom) {
+        const targetTop = cardRect.top - viewTop - 24;
+        if (desktop && main) main.scrollTo({ top: main.scrollTop + targetTop, behavior });
+        else window.scrollTo({ top: window.scrollY + targetTop, behavior });
+      }
+    }
+
     if (updateHash) window.history.replaceState(null, "", `#${tab}`);
+  };
+
+  const toggleExperience = (id: (typeof experiences)[number]["id"]) => {
+    setOpenExperienceId((current) => (current === id ? null : id));
+  };
+
+  const openExperience = (id: (typeof experiences)[number]["id"]) => {
+    scrollToTab(id);
   };
 
   const scrollToTabAfterLayout = (tab: PortfolioTabId) => {
@@ -112,30 +197,37 @@ export default function PortfolioLayout() {
 
     const updateActiveSection = () => {
       if (peekOpenRef.current) return;
-      const line = window.innerHeight * 0.34;
-      let current: PortfolioTabId = portfolioTabs[0].id;
+      const mainTop = window.innerWidth > 900 ? main?.getBoundingClientRect().top ?? 0 : 0;
+      const viewport = window.innerWidth > 900 && main ? main.clientHeight : window.innerHeight;
+      const line = mainTop + viewport * 0.34;
+      let current: PortfolioFolderId = "home";
 
-      for (const tab of portfolioTabs) {
-        const element = document.getElementById(tab.id);
+      for (const folder of sidebarFolders) {
+        const element = document.getElementById(folderPages[folder.id]);
         if (!element) continue;
-        if (element.getBoundingClientRect().top <= line) current = tab.id;
+        if (element.getBoundingClientRect().top <= line) current = folder.id;
       }
 
-      if (current !== activeTabRef.current) {
-        activeTabRef.current = current;
-        setActiveTab(current);
-        revealFolder(current);
+      if (current !== activeFolderRef.current) {
+        activeFolderRef.current = current;
+        setActiveFolder(current);
       }
-      if (window.location.hash !== `#${current}`) {
+
+      const hash = window.location.hash.slice(1);
+      const hashFolder = isPortfolioTabId(hash) ? folderForTab(hash) : isFolderId(hash) ? hash : null;
+      if (hashFolder !== current) {
         window.history.replaceState(null, "", `#${current}`);
       }
     };
 
     const hash = window.location.hash.slice(1);
     const initialFrame = requestAnimationFrame(() => {
-      if (!isPortfolioTabId(hash)) return;
-      scrollToTab(hash, false);
-      historyRef.current = [hash];
+      if (isPortfolioTabId(hash)) {
+        scrollToTab(hash, false, true, "instant");
+        historyRef.current = [hash];
+      } else if (isFolderId(hash)) {
+        scrollToFolderPage(hash, "instant");
+      }
     });
 
     const keepWindowAtTop = () => {
@@ -263,6 +355,7 @@ export default function PortfolioLayout() {
     const onHashChange = () => {
       const hash = window.location.hash.slice(1);
       if (isPortfolioTabId(hash)) scrollToTab(hash, false);
+      else if (isFolderId(hash)) scrollToFolderPage(hash);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
@@ -282,16 +375,29 @@ export default function PortfolioLayout() {
     }
   };
 
-  const stepHistory = (direction: -1 | 1) => {
-    const nextIndex = historyIndexRef.current + direction;
-    const tab = historyRef.current[nextIndex];
-    if (!tab) return;
-    historyIndexRef.current = nextIndex;
-    scrollToTab(tab);
+  const goToFolder = (folder: PortfolioFolderId) => {
+    const menuWasOpen = menuOpen;
+    setMenuOpen(false);
+    if (menuWasOpen) {
+      requestAnimationFrame(() => requestAnimationFrame(() => scrollToFolderPage(folder)));
+    } else {
+      scrollToFolderPage(folder);
+    }
+    const next = historyRef.current.slice(0, historyIndexRef.current + 1);
+    if (next[next.length - 1] !== folder) {
+      next.push(folder);
+      historyRef.current = next;
+      historyIndexRef.current = next.length - 1;
+    }
   };
 
-  const toggleFolder = (folder: PortfolioFolderId) => {
-    setOpenFolder((current) => (current === folder ? null : folder));
+  const stepHistory = (direction: -1 | 1) => {
+    const nextIndex = historyIndexRef.current + direction;
+    const target = historyRef.current[nextIndex];
+    if (!target) return;
+    historyIndexRef.current = nextIndex;
+    if (isPortfolioTabId(target)) scrollToTab(target);
+    else if (isFolderId(target)) scrollToFolderPage(target);
   };
 
   const openPeek = (id: PortfolioTabId, event: MouseEvent<HTMLElement>) => {
@@ -347,20 +453,18 @@ export default function PortfolioLayout() {
   return (
     <div
       className={`arc-window${collapsed ? " is-collapsed" : ""}${menuOpen ? " is-menu-open" : ""}`}
-      data-theme={activeTab}
+      data-theme={activeFolder}
     >
       <Sidebar
-        activeTab={activeTab}
+        activeFolder={activeFolder}
         collapsed={collapsed}
         menuOpen={menuOpen}
         onBack={() => stepHistory(-1)}
         onForward={() => stepHistory(1)}
-        onNavigate={goToTab}
+        onNavigateFolder={goToFolder}
         onToggle={() => setCollapsed((value) => !value)}
-        onToggleFolder={toggleFolder}
         onOpenSearch={openPalette}
         onToggleMenu={() => setMenuOpen((value) => !value)}
-        openFolder={openFolder}
       />
       {collapsed ? (
         <button className="sidebar-reveal" type="button" onClick={() => setCollapsed(false)} aria-label="Show sidebar">
@@ -372,7 +476,14 @@ export default function PortfolioLayout() {
       ) : null}
       <main className="arc-stage">
         <div className="arc-page" id="main-content" tabIndex={-1}>
-          <PortfolioContent onPeek={openPeek} />
+          <PortfolioContent
+            highlightedRow={highlightedRow}
+            highlightKey={highlightKey}
+            onPeek={openPeek}
+            onOpenExperience={openExperience}
+            onToggleExperience={toggleExperience}
+            openExperienceId={openExperienceId}
+          />
         </div>
       </main>
       {peek ? (

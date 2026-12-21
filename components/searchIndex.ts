@@ -31,11 +31,11 @@ const projectsFolder = sidebarFolders.find((folder) => folder.id === "projects")
 const sectionItems: SearchItem[] = [
   {
     id: "about",
-    title: "About",
+    title: "Home",
     subtitle: "CS @ Duke · Software Engineer",
-    group: "About me",
+    group: "Home",
     glyph: { kind: "tab", tab: "about" },
-    fields: ["Brandon Cheng", aboutLine],
+    fields: ["Brandon Cheng", "about home", aboutLine],
     action: { type: "section", tab: "about" },
   },
   {

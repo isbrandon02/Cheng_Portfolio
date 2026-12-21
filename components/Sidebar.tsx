@@ -5,18 +5,15 @@ import {
   pinnedLinks,
   sidebarFolders,
   type PortfolioFolderId,
-  type PortfolioTabId,
 } from "@/data/portfolio";
 import { LinkIcon, SearchIcon } from "./icons";
 import { useShortcutLabel } from "./useShortcutLabel";
 
 type SidebarProps = {
-  activeTab: PortfolioTabId;
+  activeFolder: PortfolioFolderId;
   collapsed: boolean;
   menuOpen: boolean;
-  openFolder: PortfolioFolderId | null;
-  onNavigate: (tab: PortfolioTabId) => void;
-  onToggleFolder: (folder: PortfolioFolderId) => void;
+  onNavigateFolder: (folder: PortfolioFolderId) => void;
   onToggle: () => void;
   onToggleMenu: () => void;
   onBack: () => void;
@@ -24,40 +21,22 @@ type SidebarProps = {
   onOpenSearch: (event: MouseEvent<HTMLElement>) => void;
 };
 
-function FolderIcon({ open }: { open: boolean }) {
+function FolderIcon() {
   return (
     <svg className="pin-icon" viewBox="0 0 16 16" aria-hidden="true">
-      {open ? (
-        <path
-          d="M2.1 6.1h11.8l-1.2 5.4a1 1 0 0 1-1 .8H4.3a1 1 0 0 1-1-.8L2.1 6.1ZM2.4 4.2h3.2l1 1.1h6.8v.8H2.4V4.2Z"
-          fill="currentColor"
-        />
-      ) : (
-        <path
-          d="M2.2 4.4h3.3l1.1 1.2h7.2v6.3a1 1 0 0 1-1 1H3.2a1 1 0 0 1-1-1V4.4Z"
-          fill="currentColor"
-        />
-      )}
+      <path
+        d="M2.2 4.4h3.3l1.1 1.2h7.2v6.3a1 1 0 0 1-1 1H3.2a1 1 0 0 1-1-1V4.4Z"
+        fill="currentColor"
+      />
     </svg>
   );
 }
 
-function TabGlyph({ id }: { id: PortfolioTabId }) {
-  const mark = id.slice(0, 1).toUpperCase();
-  return (
-    <span className={`tab-glyph tab-glyph-${id}`} aria-hidden="true">
-      {mark}
-    </span>
-  );
-}
-
 export default function Sidebar({
-  activeTab,
+  activeFolder,
   collapsed,
   menuOpen,
-  openFolder,
-  onNavigate,
-  onToggleFolder,
+  onNavigateFolder,
   onToggle,
   onToggleMenu,
   onBack,
@@ -130,48 +109,23 @@ export default function Sidebar({
           })}
         </nav>
 
-        <nav aria-label="Folders" className="folder-list">
+        <nav aria-label="Pages" className="folder-list">
           {sidebarFolders.map((folder) => {
-            const open = openFolder === folder.id;
-            const containsActive = folder.tabs.some((tab) => tab.id === activeTab);
+            const active = folder.id === activeFolder;
             return (
-              <div className={`folder${open ? " is-open" : ""}${containsActive ? " has-active" : ""}`} key={folder.id}>
-                <button
-                  aria-expanded={open}
-                  className="folder-row"
-                  onClick={() => onToggleFolder(folder.id)}
-                  type="button"
-                >
-                  <FolderIcon open={open} />
-                  <span>{folder.label}</span>
-                </button>
-                <div className="folder-tabs" inert={!open}>
-                  <div className="folder-tabs-inner">
-                    {folder.tabs.map((tab) => {
-                      const active = activeTab === tab.id;
-                      return (
-                        <a
-                          aria-current={active ? "page" : undefined}
-                          className={`sidebar-tab${active ? " is-active" : ""}`}
-                          href={`#${tab.id}`}
-                          key={tab.id}
-                          tabIndex={open ? undefined : -1}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            onNavigate(tab.id);
-                          }}
-                        >
-                          <TabGlyph id={tab.id} />
-                          <span className="tab-copy">
-                            <span className="tab-title">{tab.label}</span>
-                            {active ? <span className="tab-subtitle">{tab.subtitle}</span> : null}
-                          </span>
-                        </a>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+              <a
+                aria-current={active ? "page" : undefined}
+                className={`folder-row${active ? " is-active" : ""}`}
+                href={`#${folder.id}`}
+                key={folder.id}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onNavigateFolder(folder.id);
+                }}
+              >
+                <FolderIcon />
+                <span>{folder.label}</span>
+              </a>
             );
           })}
         </nav>
