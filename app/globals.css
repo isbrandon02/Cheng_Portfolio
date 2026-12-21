@@ -470,12 +470,13 @@ button {
 .arc-page {
   --page-h: 100cqh;
   height: 100%;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   container-type: size;
   scroll-behavior: smooth;
-  scroll-snap-type: y proximity;
+  scroll-snap-type: x mandatory;
+  touch-action: pan-y;
   outline: none;
-  overflow-x: hidden;
   border-radius: 10px;
   background: var(--page);
   box-shadow:
@@ -496,16 +497,37 @@ button {
 }
 
 .content-inner {
-  width: min(1080px, 100%);
-  margin: 0 auto;
+  display: flex;
+  width: max-content;
+  height: 100%;
+  margin: 0;
+  flex-direction: row;
+  /* One gradient across every section, with each section's color at its center. */
+  background: linear-gradient(
+    to right,
+    #f7eef1 0%,
+    #f7eef1 10%,
+    #f3eef8 30%,
+    #f7f8fa 50%,
+    #f8edf1 70%,
+    #edf6f2 90%,
+    #edf6f2 100%
+  );
 }
 
 .portfolio-section {
   display: flex;
+  width: 100cqw;
+  height: 100%;
   min-height: var(--page-h);
+  flex: none;
   flex-direction: column;
   justify-content: center;
+  overflow-x: hidden;
+  overflow-y: auto;
   scroll-snap-align: start;
+  scroll-snap-stop: always;
+  scrollbar-width: thin;
 }
 
 .about-section {
@@ -1000,7 +1022,7 @@ kbd {
 
 .folder-page {
   width: 100cqw;
-  margin-left: calc(50% - 50cqw);
+  margin-left: 0;
   justify-content: center;
 }
 
@@ -1009,24 +1031,12 @@ kbd {
   margin: 0 auto;
 }
 
-.folder-page[data-folder="home"] {
-  background: linear-gradient(160deg, #fff8f9 0%, #f7eef1 55%, #f3e7ec 100%);
+.folder-page {
+  background: transparent;
 }
 
-.folder-page[data-folder="about-me"] {
-  background: linear-gradient(160deg, #fbf9fd 0%, #f3eef8 55%, #ebe4f3 100%);
-}
-
-.folder-page[data-folder="experience"] {
-  background: #f7f8fa;
-}
-
-.folder-page[data-folder="hackathons"] {
-  background: linear-gradient(160deg, #fff8fa 0%, #f8edf1 55%, #f3e5eb 100%);
-}
-
-.folder-page[data-folder="projects"] {
-  background: linear-gradient(160deg, #f7fcfa 0%, #edf6f2 55%, #e4f0eb 100%);
+.content-inner > .folder-page[data-folder] {
+  background: transparent;
 }
 
 .folder-subtitle {
@@ -1609,17 +1619,17 @@ button.folder-item:focus-visible {
 
 @media (max-width: 900px) {
   html {
-    height: auto;
-    overflow: auto;
+    height: 100%;
+    overflow: clip;
   }
 
   body {
-    height: auto;
-    overflow: visible;
+    height: 100%;
+    overflow: clip;
   }
 
   .arc-window {
-    height: auto;
+    height: 100%;
     min-height: 100%;
   }
 
@@ -1691,22 +1701,32 @@ button.folder-item:focus-visible {
   }
 
   .arc-stage {
-    height: auto;
+    height: calc(100svh - var(--mobile-header));
     margin-left: 0;
     padding: 0 8px 8px;
   }
 
   html {
-    scroll-snap-type: y proximity;
+    scroll-snap-type: none;
   }
 
   .arc-page {
-    --page-h: calc(100svh - var(--mobile-header) - 8px);
-    height: auto;
-    min-height: var(--page-h);
-    overflow: visible;
-    container-type: normal;
-    scroll-snap-type: none;
+    --page-h: 100cqh;
+    height: 100%;
+    min-height: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    container-type: size;
+    scroll-snap-type: x mandatory;
+  }
+
+  .content-inner {
+    height: 100%;
+  }
+
+  .portfolio-section {
+    width: 100cqw;
+    height: 100%;
   }
 
   .portfolio-section {
@@ -1718,8 +1738,8 @@ button.folder-item:focus-visible {
   }
 
   .folder-page {
-    width: calc(100vw - 16px);
-    margin-left: calc(50% - (100vw - 16px) / 2);
+    width: 100cqw;
+    margin-left: 0;
   }
 
   .folder-rows {
@@ -1856,9 +1876,296 @@ button.folder-item:focus-visible {
   }
 }
 
+/* Section transitions */
+
+.arc-page {
+  view-transition-name: page-card;
+}
+
+.sidebar {
+  view-transition-name: site-sidebar;
+}
+
+.arc-stage {
+  position: relative;
+}
+
+.section-wash {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  opacity: 0;
+  view-transition-name: section-wash;
+  background: radial-gradient(circle at var(--wash-x, 0) var(--wash-y, 50%), var(--wash-color, transparent) 0%, color-mix(in srgb, var(--wash-color, transparent) 55%, transparent) 70%, transparent 100%);
+}
+
+.page-progress {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  left: calc(var(--sidebar-width) + 2px);
+  z-index: 4;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 10px 10px 0 0;
+  pointer-events: none;
+  opacity: 0;
+  view-transition-name: page-progress;
+}
+
+.page-progress::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--tab-accent, #8d3d55);
+  content: "";
+  transform-origin: left center;
+}
+
+.arc-window.is-collapsed .page-progress {
+  left: 8px;
+}
+
+html:not(.is-fallback-transition) .page-progress::before {
+  transform: scaleX(1);
+}
+
+.folder-spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.85;
+  view-transition-name: folder-spinner;
+  animation: folder-spin 600ms linear infinite;
+}
+
+::view-transition-new(folder-spinner) {
+  animation: folder-spin var(--transition-duration, 350ms) linear 1;
+}
+
+::view-transition-group(page-card) {
+  overflow: clip;
+  border-radius: 10px;
+}
+
+::view-transition-old(page-card),
+::view-transition-new(page-card) {
+  animation-duration: var(--transition-duration, 350ms);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+}
+
+html[data-page-transition]::view-transition-old(page-card),
+html[data-page-transition]::view-transition-new(page-card) {
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-page-transition="forward"]::view-transition-old(page-card) {
+  animation: page-slide-out-left var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-page-transition="forward"]::view-transition-new(page-card) {
+  animation: page-slide-in-right var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-page-transition="backward"]::view-transition-old(page-card) {
+  animation: page-slide-out-right var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-page-transition="backward"]::view-transition-new(page-card) {
+  animation: page-slide-in-left var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-page-transition="fade"]::view-transition-old(page-card) {
+  animation: page-fade-out var(--transition-duration, 150ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-page-transition="fade"]::view-transition-new(page-card) {
+  animation: page-fade-in var(--transition-duration, 150ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(site-sidebar),
+::view-transition-new(site-sidebar) {
+  animation-duration: var(--transition-duration, 350ms);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.is-section-transition .page-progress {
+  opacity: 1;
+}
+
+html.is-section-transition .arc-window {
+  transition: --accent var(--transition-duration, 350ms) ease, --space var(--transition-duration, 350ms) ease;
+}
+
+::view-transition-group(section-wash) {
+  z-index: 10;
+}
+
+::view-transition-old(section-wash) {
+  display: none;
+}
+
+::view-transition-new(section-wash) {
+  animation: section-wash var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-group(page-progress) {
+  z-index: 12;
+}
+
+::view-transition-new(page-progress) {
+  opacity: 1;
+  transform-origin: left center;
+  animation:
+    progress-run var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both,
+    progress-visible var(--transition-duration, 350ms) linear both;
+}
+
+::view-transition-old(page-progress) {
+  display: none;
+}
+
+html.is-fallback-transition .section-wash {
+  animation: section-wash var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.is-fallback-transition .page-progress {
+  opacity: 1;
+  animation: progress-visible var(--transition-duration, 350ms) linear both;
+}
+
+html.is-fallback-transition .page-progress::before {
+  animation: progress-run var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-transition-clone {
+  position: fixed;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 10px;
+  pointer-events: none;
+  animation-duration: var(--transition-duration, 350ms);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: both;
+}
+
+html[data-page-transition="forward"].is-fallback-transition .page-transition-clone {
+  animation-name: page-slide-out-left;
+}
+
+html[data-page-transition="backward"].is-fallback-transition .page-transition-clone {
+  animation-name: page-slide-out-right;
+}
+
+html[data-page-transition="fade"].is-fallback-transition .page-transition-clone {
+  animation-name: page-fade-out;
+}
+
+html[data-page-transition="forward"] .arc-page.is-fallback-entering {
+  animation: page-slide-in-right var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-page-transition="backward"] .arc-page.is-fallback-entering {
+  animation: page-slide-in-left var(--transition-duration, 350ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-page-transition="fade"] .arc-page.is-fallback-entering {
+  animation: page-fade-in var(--transition-duration, 150ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-slide-out-left {
+  from { transform: translateX(0); opacity: 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  to { transform: translateX(-28%); opacity: 0; }
+}
+
+@keyframes page-slide-in-right {
+  from { transform: translateX(28%); opacity: 0; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes page-slide-out-right {
+  from { transform: translateX(0); opacity: 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  to { transform: translateX(28%); opacity: 0; }
+}
+
+@keyframes page-slide-in-left {
+  from { transform: translateX(-28%); opacity: 0; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes page-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes page-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes section-wash {
+  0% {
+    opacity: 0.85;
+    clip-path: circle(0 at var(--wash-x, 0) var(--wash-y, 50%));
+  }
+  65% {
+    opacity: 0.55;
+    clip-path: circle(var(--wash-radius, 100vmax) at var(--wash-x, 0) var(--wash-y, 50%));
+  }
+  100% {
+    opacity: 0;
+    clip-path: circle(var(--wash-radius, 100vmax) at var(--wash-x, 0) var(--wash-y, 50%));
+  }
+}
+
+@keyframes progress-run {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes progress-visible {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes folder-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 900px) {
+  .page-progress {
+    top: var(--mobile-header);
+    right: 8px;
+    left: 8px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .section-wash,
+  .page-progress,
+  .folder-spinner,
+  .page-transition-clone,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
+  .section-wash,
+  .page-progress {
+    display: none;
   }
 
   .arc-page {
@@ -1887,4 +2194,25 @@ button.folder-item:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+@media (max-width: 900px) {
+  .folder-page {
+    width: 100cqw;
+    margin-left: 0;
+  }
+}
+
+/* Settle sideways scrolling on the start of a section. */
+.arc-page {
+  scroll-snap-type: x mandatory;
+}
+
+.portfolio-section {
+  scroll-snap-stop: always;
+}
+
+/* Sideways touch swipes are handled by the section transition; vertical scrolling stays native. */
+.arc-page {
+  touch-action: pan-y;
 }

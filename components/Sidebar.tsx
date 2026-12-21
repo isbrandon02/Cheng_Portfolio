@@ -11,6 +11,7 @@ import { useShortcutLabel } from "./useShortcutLabel";
 
 type SidebarProps = {
   activeFolder: PortfolioFolderId;
+  loadingFolder: PortfolioFolderId | null;
   collapsed: boolean;
   menuOpen: boolean;
   onNavigateFolder: (folder: PortfolioFolderId) => void;
@@ -34,6 +35,7 @@ function FolderIcon() {
 
 export default function Sidebar({
   activeFolder,
+  loadingFolder,
   collapsed,
   menuOpen,
   onNavigateFolder,
@@ -112,10 +114,12 @@ export default function Sidebar({
         <nav aria-label="Pages" className="folder-list">
           {sidebarFolders.map((folder) => {
             const active = folder.id === activeFolder;
+            const loading = folder.id === loadingFolder;
             return (
               <a
                 aria-current={active ? "page" : undefined}
-                className={`folder-row${active ? " is-active" : ""}`}
+                aria-busy={loading || undefined}
+                className={`folder-row${active ? " is-active" : ""}${loading ? " is-loading" : ""}`}
                 href={`#${folder.id}`}
                 key={folder.id}
                 onClick={(event) => {
@@ -123,7 +127,7 @@ export default function Sidebar({
                   onNavigateFolder(folder.id);
                 }}
               >
-                <FolderIcon />
+                {loading ? <span className="folder-spinner" aria-hidden="true" /> : <FolderIcon />}
                 <span>{folder.label}</span>
               </a>
             );

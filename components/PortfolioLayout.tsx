@@ -16,8 +16,13 @@ import IntroOverlay from "./IntroOverlay";
 import Peek, { type PeekContent } from "./Peek";
 import PortfolioContent from "./PortfolioContent";
 import Sidebar from "./Sidebar";
+import {
+  runSectionTransition,
+  sidebarItemOrigin,
+  transitionKind,
+} from "./sectionTransition";
 
-const SCROLL_KEYS = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "]);
+const SCROLL_KEYS = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "]);
 
 function shouldPlayIntro() {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -111,8 +116,39 @@ export default function PortfolioLayout() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [intro, setIntro] = useState(false);
   const activeFolderRef = useRef<PortfolioFolderId>("home");
-  const snapRestoreRef = useRef(0);
   const highlightTimerRef = useRef(0);
+  const [loadingFolder, setLoadingFolder] = useState<PortfolioFolderId | null>(null);
+  const transitionTargetRef = useRef<PortfolioFolderId | null>(null);
+  const swipeNavigateRef = useRef<(direction: -1 | 1) => void>(() => {});
+
+  const navigateSection = (
+    folder: PortfolioFolderId,
+    apply: () => void,
+    options: { fromSearch?: boolean; originFolder?: PortfolioFolderId | null } = {},
+  ) => {
+    const from = transitionTargetRef.current ?? activeFolderRef.current;
+    const fromSearch = options.fromSearch ?? false;
+    const kind = transitionKind(from, folder, fromSearch);
+    const origin = sidebarItemOrigin(options.originFolder === undefined ? folder : options.originFolder);
+    const showSpinner = !fromSearch && options.originFolder !== null && folder !== from;
+    transitionTargetRef.current = folder;
+
+    runSectionTransition({
+      kind,
+      to: folder,
+      origin,
+      update: () => {
+        apply();
+        setLoadingFolder(showSpinner ? folder : null);
+      },
+      onEnd: () => {
+        if (transitionTargetRef.current === folder) {
+          transitionTargetRef.current = null;
+          setLoadingFolder(null);
+        }
+      },
+    });
+  };
 
   const flashRow = (tab: PortfolioTabId) => {
     setHighlightedRow(tab);
@@ -123,12 +159,10 @@ export default function PortfolioLayout() {
 
   const scrollElementToStart = (element: HTMLElement, behavior: ScrollBehavior) => {
     const main = document.getElementById("main-content");
-    if (main && window.innerWidth > 900 && getComputedStyle(main).overflowY !== "visible") {
-      const top = element.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
-      main.scrollTo({ top, behavior });
-    } else {
-      element.scrollIntoView({ behavior, block: "start" });
-    }
+    if (!main) return;
+    const left = element.getBoundingClientRect().left - main.getBoundingClientRect().left + main.scrollLeft;
+    main.scrollTo({ left, behavior });
+    element.scrollTo({ top: 0, behavior: "instant" });
   };
 
   const scrollToFolderPage = (
@@ -142,6 +176,24 @@ export default function PortfolioLayout() {
     if (page) scrollElementToStart(page, behavior);
     if (updateHash) window.history.replaceState(null, "", `#${folder}`);
   };
+
+  // Swipes, wheel gestures, and scrolling keys use the same transition as sidebar clicks.
+  useEffect(() => {
+    swipeNavigateRef.current = (direction) => {
+      const order = sidebarFolders.map((folder) => folder.id);
+      const from = transitionTargetRef.current ?? activeFolderRef.current;
+      const index = order.indexOf(from);
+      const target = order[index + direction];
+      if (!target) return;
+      navigateSection(target, () => scrollToFolderPage(target, "instant"), { originFolder: target });
+      const next = historyRef.current.slice(0, historyIndexRef.current + 1);
+      if (next[next.length - 1] !== target) {
+        next.push(target);
+        historyRef.current = next;
+        historyIndexRef.current = next.length - 1;
+      }
+    };
+  });
 
   const scrollToTab = (
     tab: PortfolioTabId,
@@ -159,19 +211,11 @@ export default function PortfolioLayout() {
     const card = document.getElementById(tab);
     const page = document.getElementById(folderPages[folder]);
     if (card && page && card !== page && tab !== "about") {
-      const main = document.getElementById("main-content");
-      const desktop = window.innerWidth > 900 && main && getComputedStyle(main).overflowY !== "visible";
-      const viewTop = desktop && main ? main.getBoundingClientRect().top : window.innerWidth <= 900 ? 94 : 0;
-      const viewBottom = desktop && main ? main.getBoundingClientRect().bottom : window.innerHeight;
-      const pageTop = page.getBoundingClientRect().top;
+      const viewTop = page.getBoundingClientRect().top;
+      const viewBottom = page.getBoundingClientRect().bottom;
       const cardRect = card.getBoundingClientRect();
-      const offsetWithinPage = cardRect.top - pageTop;
-      const projectedTop = viewTop + offsetWithinPage;
-      const projectedBottom = projectedTop + cardRect.height;
-      if (projectedTop < viewTop || projectedBottom > viewBottom) {
-        const targetTop = cardRect.top - viewTop - 24;
-        if (desktop && main) main.scrollTo({ top: main.scrollTop + targetTop, behavior });
-        else window.scrollTo({ top: window.scrollY + targetTop, behavior });
+      if (cardRect.top < viewTop || cardRect.bottom > viewBottom) {
+        page.scrollTo({ top: page.scrollTop + cardRect.top - viewTop - 24, behavior });
       }
     }
 
@@ -186,26 +230,20 @@ export default function PortfolioLayout() {
     scrollToTab(id);
   };
 
-  const scrollToTabAfterLayout = (tab: PortfolioTabId) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => scrollToTab(tab));
-    });
-  };
-
   useEffect(() => {
     const main = document.getElementById("main-content");
 
     const updateActiveSection = () => {
       if (peekOpenRef.current) return;
-      const mainTop = window.innerWidth > 900 ? main?.getBoundingClientRect().top ?? 0 : 0;
-      const viewport = window.innerWidth > 900 && main ? main.clientHeight : window.innerHeight;
-      const line = mainTop + viewport * 0.34;
+      const mainLeft = main?.getBoundingClientRect().left ?? 0;
+      const viewport = main?.clientWidth ?? window.innerWidth;
+      const line = mainLeft + viewport * 0.34;
       let current: PortfolioFolderId = "home";
 
       for (const folder of sidebarFolders) {
         const element = document.getElementById(folderPages[folder.id]);
         if (!element) continue;
-        if (element.getBoundingClientRect().top <= line) current = folder.id;
+        if (element.getBoundingClientRect().left <= line) current = folder.id;
       }
 
       if (current !== activeFolderRef.current) {
@@ -232,7 +270,7 @@ export default function PortfolioLayout() {
 
     const keepWindowAtTop = () => {
       // Desktop scrolls only inside the card; undo any shift of the page behind it.
-      if (window.innerWidth > 900 && (window.scrollX !== 0 || window.scrollY !== 0)) {
+      if (window.scrollX !== 0 || window.scrollY !== 0) {
         window.scrollTo({ left: 0, top: 0, behavior: "instant" });
       }
     };
@@ -260,16 +298,8 @@ export default function PortfolioLayout() {
     const bodyPosition = document.body.style.position;
     const bodyTop = document.body.style.top;
     const bodyWidth = document.body.style.width;
-    const lockWindow = window.matchMedia("(max-width: 900px)").matches;
-    const windowY = scrollRef.current.window;
-
     if (page) page.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
-    if (lockWindow) {
-      document.body.style.position = "fixed";
-      document.body.style.top = `-${windowY}px`;
-      document.body.style.width = "100%";
-    }
 
     return () => {
       if (page) page.style.overflow = pageOverflow;
@@ -277,8 +307,8 @@ export default function PortfolioLayout() {
       document.body.style.position = bodyPosition;
       document.body.style.top = bodyTop;
       document.body.style.width = bodyWidth;
-      if (page) page.scrollTop = scrollRef.current.page;
-      window.scrollTo(0, scrollRef.current.window);
+      if (page) page.scrollLeft = scrollRef.current.page;
+      window.scrollTo(0, 0);
       const pending = pendingSectionRef.current;
       pendingSectionRef.current = null;
       if (pending) scrollToTab(pending);
@@ -318,36 +348,141 @@ export default function PortfolioLayout() {
       if (!SCROLL_KEYS.has(event.key)) return;
       if (peekOpenRef.current || document.querySelector(".palette-layer, .intro-layer")) return;
       const main = document.getElementById("main-content");
-      if (!main || getComputedStyle(main).overflowY === "visible") return;
+      if (!main) return;
       const active = document.activeElement;
       if (active?.closest("input, textarea, select, [contenteditable='true']")) return;
       // Space activates a focused button or link.
       if (event.key === " " && active?.closest("button, a, [role='button']")) return;
+      // Arrow keys inside the experience timeline move between its rows.
+      if ((event.key === "ArrowUp" || event.key === "ArrowDown") && active?.closest(".timeline-trigger")) return;
 
-      const page = main.clientHeight;
-      const up = event.key === "ArrowUp" || event.key === "PageUp" || (event.key === " " && event.shiftKey);
-      let top: number;
-      if (event.key === "Home") top = 0;
-      else if (event.key === "End") top = main.scrollHeight;
-      else {
-        const distance =
-          event.key === "ArrowUp" || event.key === "ArrowDown" ? 60 : event.key === " " ? page * 0.9 : page - 40;
-        top = main.scrollTop + (up ? -distance : distance);
+      const section = document.getElementById(folderPages[activeFolderRef.current]);
+      const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+      if (vertical && section && section.scrollHeight > section.clientHeight + 1) {
+        event.preventDefault();
+        section.scrollBy({ top: event.key === "ArrowUp" ? -60 : 60, behavior: "instant" });
+        return;
       }
-      event.preventDefault();
-      // Scroll snap would pull small keyboard steps back to the section start,
-      // so pause it while the keyboard scrolls and restore it once scrolling stops.
-      main.style.scrollSnapType = "none";
-      window.clearTimeout(snapRestoreRef.current);
-      snapRestoreRef.current = window.setTimeout(() => {
-        main.style.removeProperty("scroll-snap-type");
-      }, 600);
-      main.scrollTo({ top, behavior: "instant" });
+
+      const backward =
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowUp" ||
+        event.key === "PageUp" ||
+        (event.key === " " && event.shiftKey);
+      if (event.key === "Home" || event.key === "End") {
+        event.preventDefault();
+        const target = event.key === "Home" ? sidebarFolders[0].id : sidebarFolders[sidebarFolders.length - 1].id;
+        const from = transitionTargetRef.current ?? activeFolderRef.current;
+        if (target !== from) {
+          navigateSection(target, () => scrollToFolderPage(target, "instant"), { originFolder: target });
+        }
+        return;
+      }
+      if (
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowRight" ||
+        event.key === "PageUp" ||
+        event.key === "PageDown" ||
+        event.key === " " ||
+        vertical
+      ) {
+        event.preventDefault();
+        swipeNavigateRef.current(backward ? -1 : 1);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      window.clearTimeout(snapRestoreRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    // Sideways wheel and trackpad swipes move one full section.
+    // Vertical scrolling stays within the current section.
+    let gestureLocked = false;
+    let gestureTimer = 0;
+    let accumulated = 0;
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.defaultPrevented) return;
+      if (peekOpenRef.current || document.querySelector(".palette-layer, .intro-layer")) return;
+      const main = document.getElementById("main-content");
+      if (!main) return;
+
+      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      if (!horizontal) return;
+
+      event.preventDefault();
+
+      // Keep one gesture, including trackpad momentum, on a single section change.
+      window.clearTimeout(gestureTimer);
+      gestureTimer = window.setTimeout(() => {
+        gestureLocked = false;
+        accumulated = 0;
+      }, 180);
+      if (gestureLocked) return;
+
+      const delta = event.deltaMode === 1 ? event.deltaX * 16 : event.deltaX;
+      if (Math.sign(delta) !== Math.sign(accumulated)) accumulated = 0;
+      accumulated += delta;
+      if (Math.abs(accumulated) < 12) return;
+
+      gestureLocked = true;
+      const direction = accumulated > 0 ? 1 : -1;
+      accumulated = 0;
+      swipeNavigateRef.current(direction);
+    };
+
+    let touchStart: { x: number; y: number; horizontal: boolean | null } | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) {
+        touchStart = null;
+        return;
+      }
+      const touch = event.touches[0];
+      touchStart = { x: touch.clientX, y: touch.clientY, horizontal: null };
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (!touchStart || event.touches.length !== 1) return;
+      if (peekOpenRef.current || document.querySelector(".palette-layer, .intro-layer")) return;
+      const touch = event.touches[0];
+      const dx = touch.clientX - touchStart.x;
+      const dy = touch.clientY - touchStart.y;
+      if (touchStart.horizontal === null && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+        touchStart.horizontal = Math.abs(dx) > Math.abs(dy);
+      }
+      // Sideways swipes change sections through the page transition.
+      if (touchStart.horizontal && event.cancelable) event.preventDefault();
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const start = touchStart;
+      touchStart = null;
+      if (!start?.horizontal) return;
+      if (peekOpenRef.current || document.querySelector(".palette-layer, .intro-layer")) return;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - start.x;
+      if (Math.abs(dx) < 48) return;
+      swipeNavigateRef.current(dx < 0 ? 1 : -1);
+    };
+
+    const main = document.getElementById("main-content");
+    main?.addEventListener("wheel", onWheel, { passive: false });
+    main?.addEventListener("touchstart", onTouchStart, { passive: true });
+    main?.addEventListener("touchmove", onTouchMove, { passive: false });
+    main?.addEventListener("touchend", onTouchEnd, { passive: true });
+    const onTouchCancel = () => {
+      touchStart = null;
+    };
+    main?.addEventListener("touchcancel", onTouchCancel);
+    return () => {
+      window.clearTimeout(gestureTimer);
+      main?.removeEventListener("wheel", onWheel);
+      main?.removeEventListener("touchstart", onTouchStart);
+      main?.removeEventListener("touchmove", onTouchMove);
+      main?.removeEventListener("touchend", onTouchEnd);
+      main?.removeEventListener("touchcancel", onTouchCancel);
     };
   }, []);
 
@@ -363,10 +498,14 @@ export default function PortfolioLayout() {
   }, []);
 
   const goToTab = (tab: PortfolioTabId) => {
-    const menuWasOpen = menuOpen;
     setMenuOpen(false);
-    if (menuWasOpen) scrollToTabAfterLayout(tab);
-    else scrollToTab(tab);
+    navigateSection(
+      folderForTab(tab),
+      () => {
+        scrollToTab(tab, true, true, "instant");
+      },
+      { fromSearch: true, originFolder: null },
+    );
     const next = historyRef.current.slice(0, historyIndexRef.current + 1);
     if (next[next.length - 1] !== tab) {
       next.push(tab);
@@ -376,13 +515,9 @@ export default function PortfolioLayout() {
   };
 
   const goToFolder = (folder: PortfolioFolderId) => {
-    const menuWasOpen = menuOpen;
+    const originFolder = folder;
     setMenuOpen(false);
-    if (menuWasOpen) {
-      requestAnimationFrame(() => requestAnimationFrame(() => scrollToFolderPage(folder)));
-    } else {
-      scrollToFolderPage(folder);
-    }
+    navigateSection(folder, () => scrollToFolderPage(folder, "instant"), { originFolder });
     const next = historyRef.current.slice(0, historyIndexRef.current + 1);
     if (next[next.length - 1] !== folder) {
       next.push(folder);
@@ -396,8 +531,16 @@ export default function PortfolioLayout() {
     const target = historyRef.current[nextIndex];
     if (!target) return;
     historyIndexRef.current = nextIndex;
-    if (isPortfolioTabId(target)) scrollToTab(target);
-    else if (isFolderId(target)) scrollToFolderPage(target);
+    const folder = isPortfolioTabId(target) ? folderForTab(target) : isFolderId(target) ? target : null;
+    if (!folder) return;
+    navigateSection(
+      folder,
+      () => {
+        if (isPortfolioTabId(target)) scrollToTab(target, true, true, "instant");
+        else scrollToFolderPage(folder, "instant");
+      },
+      { originFolder: null },
+    );
   };
 
   const openPeek = (id: PortfolioTabId, event: MouseEvent<HTMLElement>) => {
@@ -405,9 +548,8 @@ export default function PortfolioLayout() {
     if (!content) return;
     event.preventDefault();
     const page = document.getElementById("main-content");
-    page?.scrollTo({ top: page.scrollTop, behavior: "auto" });
-    window.scrollTo({ top: window.scrollY, behavior: "auto" });
-    scrollRef.current = { page: page?.scrollTop ?? 0, window: window.scrollY };
+    page?.scrollTo({ left: page.scrollLeft, behavior: "auto" });
+    scrollRef.current = { page: page?.scrollLeft ?? 0, window: window.scrollY };
     triggerRef.current = event.currentTarget;
     peekByPointerRef.current = event.detail > 0;
     peekOpenRef.current = true;
@@ -457,6 +599,7 @@ export default function PortfolioLayout() {
     >
       <Sidebar
         activeFolder={activeFolder}
+        loadingFolder={loadingFolder}
         collapsed={collapsed}
         menuOpen={menuOpen}
         onBack={() => stepHistory(-1)}
@@ -485,7 +628,9 @@ export default function PortfolioLayout() {
             openExperienceId={openExperienceId}
           />
         </div>
+        <div className="page-progress" aria-hidden="true" />
       </main>
+      <div className="section-wash" aria-hidden="true" />
       {peek ? (
         <Peek
           content={peek.content}
