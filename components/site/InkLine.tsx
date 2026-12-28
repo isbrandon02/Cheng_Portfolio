@@ -40,7 +40,7 @@ export function InkLine() {
       const height = window.innerHeight;
       const left = Math.max(14, Math.min(56, origin.width * 0.035));
       const right = origin.width - left;
-      const radius = Math.min(64, origin.width * 0.06);
+      const radius = Math.min(40, origin.width * 0.06);
       const arc = (Math.PI / 2) * radius;
       const elements = [...page.querySelectorAll("[data-ground]")];
       const levels = elements.map((element) => Math.round(element.getBoundingClientRect().bottom - origin.top));

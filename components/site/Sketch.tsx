@@ -191,7 +191,7 @@ function SanJose() {
   );
 }
 
-/* The desk: Brandon's own MacBook from behind, with a lamp on two books and a mug. */
+/* The desk: Brandon's own MacBook from behind, with a lamp on two books. */
 
 const lamp: Stroke[] = [
   { d: "M306 262V250H370V262ZM312 250V239H364V250Z", solid: true },
@@ -265,21 +265,21 @@ const confetti = [[-12, -36], [-7, -36], [-12, -31], [0, -38], [5, -33], [-10, 2
 function Desk() {
   return (
     <>
-      <Strokes strokes={lamp} />
+      <Strokes strokes={lamp} transform="translate(26 0)" />
       <path d={base} className="silver" />
       <g className="lid">
         <path d={lid} className="silver" />
       </g>
       {/* Lamplight falls on the lid, under the stickers and the ink. */}
-      <linearGradient id="lamplight" gradientUnits="userSpaceOnUse" x1="294" y1="62" x2="92" y2="222">
+      <linearGradient id="lamplight" gradientUnits="userSpaceOnUse" x1="320" y1="62" x2="92" y2="222">
         <stop offset="0" stopColor="#ffd98a" stopOpacity="0.95" />
         <stop offset="0.55" stopColor="#ffe7b3" stopOpacity="0.7" />
         <stop offset="1" stopColor="#fff3d6" stopOpacity="0" />
       </linearGradient>
       <g className="lamplight">
-        <path d="M278 46 10 150V252H262L310 78Z" fill="url(#lamplight)" className="beam" />
+        <path d="M304 46 10 150V252H268V261H277L336 78Z" fill="url(#lamplight)" className="beam" />
       </g>
-      <g transform="translate(304 52) rotate(45)">
+      <g transform="translate(330 52) rotate(45)">
         <path d="M-8-14H8L23 14H-23Z" className="glass" />
         <Strokes strokes={[{ d: "M-8-14H8L23 14H-23ZM-5-14V-19H5V-14M-7 14A7 6 0 0 0 7 14" }]} />
       </g>
@@ -304,15 +304,6 @@ function Desk() {
         <Bear x={117} school="DUKE" />
         <Bear x={190} school="NYU" />
       </g>
-      <Strokes
-        strokes={[
-          { d: "M298 241h3q6 0 6 6t-6 6h-3" },
-          { d: "M276 236H298V257Q298 262 293 262H281Q276 262 276 257Z", solid: true },
-        ]}
-      />
-      <g className="steam">
-        <Strokes strokes={[{ d: "M283 229q-4-5 0-10t0-10M291 229q-4-5 0-10t0-10", fine: true }]} />
-      </g>
     </>
   );
 }
@@ -323,7 +314,7 @@ const sketches: Record<Subject, { width: number; height: number; tall: number; a
   duke: { width: 760, height: 680, tall: 430, art: <Chapel /> },
   kalshi: { width: 562, height: 280, tall: 310, art: <NewYork /> },
   paypal: { width: 560, height: 280, tall: 310, art: <SanJose /> },
-  desk: { width: 374, height: 262, tall: 262, art: <Desk /> },
+  desk: { width: 400, height: 262, tall: 262, art: <Desk /> },
 };
 
 /** The line draws itself in when the pen arrives (see InkLine). */

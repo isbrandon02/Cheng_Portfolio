@@ -231,7 +231,7 @@ export const site = {
   about: {
     line: "Previously built ML pipelines at PayPal and automation software at Kalshi.",
     drawing:
-      "Line drawing of my desk: my MacBook with a Duke Class of 2028 sticker and two teddy bears in Duke and NYU sweaters, beside a red lamp, books and a mug.",
+      "Line drawing of my desk: my MacBook with a Duke Class of 2028 sticker and two teddy bears in Duke and NYU sweaters, beside a red lamp on two books.",
     /** Names of the buttons on the drawing, for screen readers. */
     desk: { close: "Close the MacBook", open: "Open the MacBook", off: "Turn off the lamp", on: "Turn on the lamp" },
     /** "facts" are listed one per line, "skills" run on. */
