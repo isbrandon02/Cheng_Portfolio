@@ -112,16 +112,17 @@ const projects: Project[] = [
     ],
   },
   {
-    id: "chameleon",
-    name: "Chameleon",
-    date: "Feb 2026",
-    description: "An AI-assisted video sponsorship platform that finds natural places for ads.",
-    tools: ["AWS", "TwelveLabs", "Runway", "React", "FastAPI"],
+    id: "gesturify",
+    name: "Gesturify",
+    date: "Duke AI Hackathon 2025",
+    description: "A platform for learning American Sign Language that reads your signs through a webcam.",
+    tools: ["Python", "React", "FastAPI", "Firebase", "MediaPipe"],
     details: {
       built:
-        "An event-driven platform that detects scenes suited to ad placement and makes scene-preserving edits, with a React marketplace where creators review brand offers.",
-      problem: "[A problem you hit on Chameleon]",
-      result: "Won two tracks at CUhackit.",
+        "Real-time sign recognition from 21 hand landmarks at 10 frames a second, using MediaPipe and a Random Forest classifier, with learning pathways and leaderboards.",
+      problem:
+        "Judging how well someone signs, not only which sign it is. A similarity score compares hand landmarks, weighted by how visible each one is.",
+      result: "Won 1st overall, with automatic feedback on how well you sign.",
     },
   },
   {
@@ -153,6 +154,19 @@ const projects: Project[] = [
       built: "A custom ALU, ripple-carry adder, barrel shifter and 8-register file.",
       problem: "[A problem you hit on the CPU]",
       result: "Verified with a 16-instruction test program and ROM/RAM, TTY and keyboard I/O.",
+    },
+  },
+  {
+    id: "chameleon",
+    name: "Chameleon",
+    date: "CUhackit 2025",
+    description: "An AI-assisted video sponsorship platform that finds natural places for ads.",
+    tools: ["AWS", "TwelveLabs", "Runway", "React", "FastAPI"],
+    details: {
+      built:
+        "An event-driven platform that detects scenes suited to ad placement and makes scene-preserving edits, with a React marketplace where creators review brand offers.",
+      problem: "We struggled to find the best way to use AI to replace an object inside a video.",
+      result: "Won two tracks at CUhackit.",
     },
   },
 ];

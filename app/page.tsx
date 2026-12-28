@@ -78,7 +78,7 @@ export default function Home() {
         <section id={projects.id} className="screen pinned">
           <div className="wrap pb-10 md:pb-16" data-ground>
             <Heading>{projects.title}</Heading>
-            <div className="mt-8 grid gap-x-16 gap-y-8 md:mt-10 md:grid-cols-2">
+            <div className="mt-8 grid gap-x-12 gap-y-8 md:mt-10 md:grid-cols-2 lg:grid-cols-3">
               {site.projects.map((project) => (
                 <article key={project.id} id={project.id}>
                   <h3 className="font-display text-[1.9rem] leading-tight md:text-[2rem]">{project.name}</h3>

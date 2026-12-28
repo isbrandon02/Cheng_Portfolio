@@ -48,5 +48,5 @@ grep -nE '"[^"]*\[[^]]+\]' content/site.ts
 
 - [ ] `links.email`: public email address. Until then the email link is hidden.
 - [ ] `links.resume`: add `public/resume.pdf`, then set this to `/resume.pdf`. Until then the resume link is hidden.
-- [ ] `projects`: a problem you hit on Chameleon, and one on the CPU
+- [ ] `projects`: a problem you hit on the CPU
 - [ ] `next`: confirm "Summer 2027" and remove the brackets
