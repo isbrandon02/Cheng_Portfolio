@@ -20,6 +20,8 @@ export type Job = {
   details: Details;
 };
 
+export type Link = { label: string; href: string };
+
 export type Project = {
   id: string;
   name: string;
@@ -27,6 +29,7 @@ export type Project = {
   description: string;
   tools: string[];
   details: Details;
+  links?: Link[];
 };
 
 export const isPlaceholder = (value: string) => /\[[^\]]*\]/.test(value);
@@ -88,7 +91,26 @@ const jobs: Job[] = [
   },
 ];
 
+/** Newest first. */
 const projects: Project[] = [
+  {
+    id: "coride",
+    name: "CoRide",
+    date: "HooHacks 2026",
+    description: "A carpooling app that matches coworkers by route and schedule, and shows the money and CO₂ they save.",
+    tools: ["React", "FastAPI", "SQLite", "Google Maps API"],
+    details: {
+      built:
+        "With a team of four, an app covering the whole shared commute: matching, ride requests, chat and impact tracking.",
+      problem:
+        "Matching real routes accurately and fast. We turned each commute into GPS points, then scored pairs on route overlap and timing.",
+      result: "A complete product, with a leaderboard, badges and weekly goals to make carpooling a habit.",
+    },
+    links: [
+      { label: "GitHub", href: "https://github.com/isbrandon02/CoRide" },
+      { label: "Devpost", href: "https://devpost.com/software/pending-4kfahc" },
+    ],
+  },
   {
     id: "chameleon",
     name: "Chameleon",
@@ -103,10 +125,29 @@ const projects: Project[] = [
     },
   },
   {
+    id: "gotcha",
+    name: "Gotcha!",
+    date: "HooHacks 2025",
+    description: "Drones that scan campus parking lots and flag unregistered cars.",
+    tools: ["React", "Express", "MongoDB", "YOLOv5", "OpenCV", "ROS", "MiDaS", "ORB-SLAM"],
+    details: {
+      built:
+        "With a team of three, a dashboard that sends drones over UVA lots, reads plates and maps violations.",
+      problem:
+        "The camera couldn't sense depth, so we estimated it with MiDaS and built occupancy grids to spot obstacles.",
+      result: "Plate reading and obstacle detection in real time, using only a basic drone.",
+    },
+    links: [
+      { label: "GitHub", href: "https://github.com/isbrandon02/Hoo-s_Parking" },
+      { label: "Devpost", href: "https://devpost.com/software/gotcha-2l13am" },
+      { label: "Video", href: "https://youtu.be/AA3VBaMwI-4" },
+    ],
+  },
+  {
     id: "mips-cpu",
     name: "16-bit MIPS-style CPU",
     date: "Mar 2025",
-    description: "A working processor with a full R/I/J instruction set, designed gate by gate in Logisim.",
+    description: "A processor with a full R/I/J instruction set, built gate by gate.",
     tools: ["Logisim", "Digital logic", "MIPS"],
     details: {
       built: "A custom ALU, ripple-carry adder, barrel shifter and 8-register file.",
@@ -154,6 +195,7 @@ export const site = {
     problem: "A problem I hit",
     result: "The result",
     tools: "Tools",
+    links: "Links",
   },
 
   about: {

@@ -113,23 +113,19 @@
     color: var(--color-accent);
     text-decoration: underline;
   }
-  /* Details: a closed box that extends downwards with the info inside it */
+  /* Details: a quiet line of text that extends downwards with the info under it */
   .more {
     max-width: 36em;
-    margin-top: 1rem;
-    border: 1px solid var(--color-hairline);
-  }
-  .more:hover,
-  .more[open] {
-    border-color: var(--color-muted);
+    margin-top: 0.25rem;
   }
   .more summary {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 0.4rem;
+    width: fit-content;
     min-height: 44px;
-    padding-inline: 1rem;
-    font-weight: 500;
+    color: var(--color-muted);
+    font-size: 0.9rem;
     list-style: none;
     cursor: pointer;
   }
@@ -140,7 +136,7 @@
     color: var(--color-accent);
   }
   .more summary svg {
-    width: 16px;
+    width: 12px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.5;

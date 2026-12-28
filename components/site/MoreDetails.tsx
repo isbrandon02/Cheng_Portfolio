@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, type MouseEvent } from "react";
-import { site, type Details } from "@/content/site";
+import { site, type Details, type Link } from "@/content/site";
 
-export function MoreDetails({ of, details, tools }: { of: string; details: Details; tools: string[] }) {
+type Props = { of: string; details: Details; tools: string[]; links?: Link[] };
+
+export function MoreDetails({ of, details, tools, links }: Props) {
   const labels = site.detailLabels;
   const box = useRef<HTMLDetailsElement>(null);
   const slide = useRef<Animation>(null);
@@ -43,7 +45,7 @@ export function MoreDetails({ of, details, tools }: { of: string; details: Detai
           <path d="M3 5.5l5 5 5-5" />
         </svg>
       </summary>
-      <dl className="grid gap-3 px-4 pt-1 pb-4 text-[0.95rem]">
+      <dl className="grid gap-3 pb-3 text-[0.95rem]">
         {(["built", "problem", "result"] as const).map((part) => (
           <div key={part}>
             <dt className="text-sm text-muted">{labels[part]}</dt>
@@ -54,6 +56,19 @@ export function MoreDetails({ of, details, tools }: { of: string; details: Detai
           <dt className="text-sm text-muted">{labels.tools}</dt>
           <dd>{tools.join(", ")}</dd>
         </div>
+        {links && (
+          <div>
+            <dt className="text-sm text-muted">{labels.links}</dt>
+            <dd className="flex flex-wrap gap-x-5">
+              {links.map(({ label, href }) => (
+                <a key={href} className="text-link" href={href} target="_blank" rel="noreferrer">
+                  {label}
+                  <span className="sr-only">: {of}</span>
+                </a>
+              ))}
+            </dd>
+          </div>
+        )}
       </dl>
     </details>
   );
