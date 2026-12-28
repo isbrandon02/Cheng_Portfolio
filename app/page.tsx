@@ -1,15 +1,16 @@
 import { ContactForm } from "@/components/site/ContactForm";
+import { Desk } from "@/components/site/Desk";
 import { Experience } from "@/components/site/Experience";
 import { Heading } from "@/components/site/Heading";
 import { InkLine } from "@/components/site/InkLine";
+import { Intro } from "@/components/site/Intro";
 import { MoreDetails } from "@/components/site/MoreDetails";
 import { Nav } from "@/components/site/Nav";
-import { Sketch } from "@/components/site/Sketch";
 import { isPlaceholder, site } from "@/content/site";
 
 const [about, experience, projects, contact] = site.sections;
 
-const links = (["email", "github", "linkedin", "resume"] as const)
+const links = (["email", "resume", "linkedin", "github"] as const)
   .filter((id) => !isPlaceholder(site.links[id]))
   .map((id) => ({
     id,
@@ -26,12 +27,7 @@ export default function Home() {
 
       <main id="main" tabIndex={-1}>
         <section className="screen" aria-label={site.name}>
-          <div className="wrap pb-7 md:pb-10" data-ground>
-            <h1 className="-ml-[0.04em] font-display text-[clamp(4rem,11.6vw,10.5rem)] leading-[0.86] font-light tracking-[-0.035em]">
-              {site.name}
-            </h1>
-          </div>
-          <p className="wrap pt-7 font-medium">{site.intro.role}</p>
+          <Intro links={links} />
         </section>
 
         <section id={about.id} className="screen">
@@ -65,7 +61,7 @@ export default function Home() {
                 </section>
               ))}
               <div className="desk" data-art data-seen>
-                <Sketch of="desk" label={site.about.drawing} />
+                <Desk />
               </div>
             </div>
           </div>

@@ -14,6 +14,8 @@ export type Job = {
   role: string;
   dates: string;
   description: string;
+  /** One line for the short version. */
+  short: string;
   tools: string[];
   /** Describes the drawing for screen readers. */
   drawing: string;
@@ -44,6 +46,7 @@ const jobs: Job[] = [
     dates: "May–Aug 2026",
     description:
       "Built an hourly forecasting pipeline for treasury dashboards, raising forecast accuracy from 60% to 92%.",
+    short: "Raised treasury forecast accuracy from 60% to 92%.",
     tools: ["Python", "BigQuery", "Ridge", "LightGBM"],
     drawing: "Line drawing of San Jose City Hall with palm trees, hills and a red sun.",
     details: {
@@ -62,6 +65,7 @@ const jobs: Job[] = [
     dates: "Dec 2025–May 2026",
     description:
       "Automated settlement for mention markets with WhisperX, taking an hour of media from 15 minutes to under 2.",
+    short: "Cut transcribing an hour of media from 15 minutes to under 2.",
     tools: ["Python", "WhisperX", "PyTorch", "CUDA", "Streamlit"],
     drawing: "Line drawing of the Brooklyn Bridge and the New York skyline, with a red train crossing.",
     details: {
@@ -80,6 +84,7 @@ const jobs: Job[] = [
     dates: "May–Jul 2025",
     description:
       "Enriched security alerts by correlating Splunk logs with internal APIs, cutting manual lookups by 75%.",
+    short: "Cut manual lookups for security alerts by 75%.",
     tools: ["Splunk", "Internal APIs"],
     drawing: "Line drawing of Duke Chapel, with one stained glass window in red.",
     details: {
@@ -184,13 +189,24 @@ export const site = {
     email: "[your@email.com]",
     github: "https://github.com/isbrandon02",
     linkedin: "https://linkedin.com/in/bcheng1102",
-    /** Add public/resume.pdf, then change this to "/resume.pdf". */
-    resume: "[/resume.pdf]",
+    /** The file is in public/. */
+    resume: "/Brandon_Cheng_Resume.pdf",
   },
   linkLabels: { email: "Email me", github: "GitHub", linkedin: "LinkedIn", resume: "Resume" },
 
   intro: {
     role: "Software Engineer · Duke University",
+  },
+
+  /** One swipe to the right of the name. Jobs and links are added to it. */
+  short: {
+    id: "short-version",
+    title: "The short version",
+    back: "Back",
+    blocks: [
+      { title: "Duke University", lines: ["B.S. in Computer Science, ML/AI", "Graduating May 2028, GPA 3.82"] },
+      { title: "Skills", lines: ["Python, Java, TypeScript, C++, SQL", "PyTorch, FastAPI, React, AWS, Docker"] },
+    ],
   },
 
   sections: [
@@ -216,6 +232,8 @@ export const site = {
     line: "Previously built ML pipelines at PayPal and automation software at Kalshi.",
     drawing:
       "Line drawing of my desk: my MacBook with a Duke Class of 2028 sticker and two teddy bears in Duke and NYU sweaters, beside a red lamp, books and a mug.",
+    /** Names of the buttons on the drawing, for screen readers. */
+    desk: { close: "Close the MacBook", open: "Open the MacBook", off: "Turn off the lamp", on: "Turn on the lamp" },
     /** "facts" are listed one per line, "skills" run on. */
     facts: [
       {

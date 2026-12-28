@@ -16,8 +16,11 @@ Open http://localhost:3000. `npm run build` makes a production build and `npm ru
 - **All copy**: `content/site.ts`
 - **Colors, spacing and motion**: `app/globals.css`
 - **Drawings** (Duke Chapel, New York, San Jose): `components/site/Sketch.tsx`
+- **The desk** (click the MacBook to shut it, the lamp to switch it off): `components/site/Desk.tsx`
 - **The line**: `components/site/InkLine.tsx`. It runs along the bottom of every element marked `data-ground` and stops at `data-line-end`.
 - **Pages**: each `.screen` in `app/page.tsx` is one page that scrolling locks onto.
+- **Resume**: replace `public/Brandon_Cheng_Resume.pdf` with the new file under the same name.
+- **The short version** (right of the name): `components/site/Intro.tsx`
 - **Experience slider**: `components/site/Experience.tsx`
 
 To add a job, add it to the top of `jobs` (newest first) in `content/site.ts`, add its `id` to the `Job` type, and add a drawing under the same `id` in `Sketch.tsx`.
@@ -47,6 +50,5 @@ grep -nE '"[^"]*\[[^]]+\]' content/site.ts
 ```
 
 - [ ] `links.email`: public email address. Until then the email link is hidden.
-- [ ] `links.resume`: add `public/resume.pdf`, then set this to `/resume.pdf`. Until then the resume link is hidden.
 - [ ] `projects`: a problem you hit on the CPU
 - [ ] `next`: confirm "Summer 2027" and remove the brackets

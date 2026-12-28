@@ -23,6 +23,7 @@ const aboutWords = [
 ].join(" ");
 
 const items: Item[] = [
+  { id: site.short.id, title: site.short.title, detail: "", group: groups.section, words: "summary overview" },
   ...site.sections.map(({ id, title }) => ({ id, title, detail: "", group: groups.section, words: id === "about" ? aboutWords : "" })),
   ...site.jobs.map((job) => ({
     id: job.id,

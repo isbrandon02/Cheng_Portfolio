@@ -203,10 +203,14 @@ const lamp: Stroke[] = [
 
 const lid = "M20 82H252Q262 82 262 92V252H10V92Q10 82 20 82Z";
 const base = "M4 252H268V255Q268 260 260 260H12Q4 260 4 255Z";
-const macbook: Stroke[] = [
-  { d: lid },
+/** The lid seen edge on, once it is shut. */
+const shut = "M8 252V249Q8 246 11 246H261Q264 246 264 249V252Z";
+const body: Stroke[] = [
   { d: base },
   { d: "M20 260v2h16v-2M236 260v2h16v-2M108 252q2 3 6 3h44q4 0 6-3", fine: true },
+];
+const cover: Stroke[] = [
+  { d: lid },
   // The apple
   {
     d: "M137 146C133 143 124 143 122 153 120 164 128 174 133 173 136 172 138 172 141 173 146 174 151 166 152 162 146 159 146 151 151 148 147 142 141 143 137 146ZM137 142C137 137 140 134 144 133 144 138 141 142 137 142Z",
@@ -262,32 +266,44 @@ function Desk() {
   return (
     <>
       <Strokes strokes={lamp} />
-      <path d={lid + base} className="silver" />
+      <path d={base} className="silver" />
+      <g className="lid">
+        <path d={lid} className="silver" />
+      </g>
       {/* Lamplight falls on the lid, under the stickers and the ink. */}
       <linearGradient id="lamplight" gradientUnits="userSpaceOnUse" x1="294" y1="62" x2="92" y2="222">
         <stop offset="0" stopColor="#ffd98a" stopOpacity="0.95" />
         <stop offset="0.55" stopColor="#ffe7b3" stopOpacity="0.7" />
         <stop offset="1" stopColor="#fff3d6" stopOpacity="0" />
       </linearGradient>
-      <path d="M278 46 10 150V252H262L310 78Z" fill="url(#lamplight)" className="beam" />
+      <g className="lamplight">
+        <path d="M278 46 10 150V252H262L310 78Z" fill="url(#lamplight)" className="beam" />
+      </g>
       <g transform="translate(304 52) rotate(45)">
         <path d="M-8-14H8L23 14H-23Z" className="glass" />
         <Strokes strokes={[{ d: "M-8-14H8L23 14H-23ZM-5-14V-19H5V-14M-7 14A7 6 0 0 0 7 14" }]} />
       </g>
-      <Strokes strokes={macbook} />
-      <g transform="translate(71 135) rotate(-26)">
-        <Strokes strokes={[{ d: oval(0, 0, 55, 43), solid: true }]} />
-        <path d={oval(0, 0, 55, 43)} className="dark" />
-        <path d={confetti} className="light" />
-        <text y={6} className="sticker-text duke" fontSize={41} fontWeight={500}>
-          Duke
-        </text>
-        <text y={18} className="sticker-text" fontSize={9.6} fontWeight={700}>
-          CLASS OF 2028
-        </text>
+      <Strokes strokes={body} />
+      <g className="lid-shut">
+        <path d={shut} className="silver" />
+        <Strokes strokes={[{ d: shut }]} />
       </g>
-      <Bear x={117} school="DUKE" />
-      <Bear x={190} school="NYU" />
+      <g className="lid">
+        <Strokes strokes={cover} />
+        <g transform="translate(71 135) rotate(-26)">
+          <Strokes strokes={[{ d: oval(0, 0, 55, 43), solid: true }]} />
+          <path d={oval(0, 0, 55, 43)} className="dark" />
+          <path d={confetti} className="light" />
+          <text y={6} className="sticker-text duke" fontSize={41} fontWeight={500}>
+            Duke
+          </text>
+          <text y={18} className="sticker-text" fontSize={9.6} fontWeight={700}>
+            CLASS OF 2028
+          </text>
+        </g>
+        <Bear x={117} school="DUKE" />
+        <Bear x={190} school="NYU" />
+      </g>
       <Strokes
         strokes={[
           { d: "M298 241h3q6 0 6 6t-6 6h-3" },
