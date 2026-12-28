@@ -5,32 +5,20 @@ import { isPlaceholder, site } from "@/content/site";
 type Field = "name" | "email" | "message";
 type Values = Record<Field, string> & { kinds: string[] };
 
-export type OrderState = {
+export type ContactState = {
   status: "idle" | "invalid" | "failed" | "mailto" | "sent";
   values?: Values;
   errors?: Partial<Record<Field, string>>;
   /** Present on "mailto" when a public email address is set. */
   mailto?: string;
-  fortune?: string;
-  lucky?: number[];
 };
 
 const limits: Record<Field, number> = { name: 100, email: 200, message: 3000 };
 const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
 
-function received(): OrderState {
-  const lucky = new Set<number>();
-  while (lucky.size < 6) lucky.add(1 + Math.floor(Math.random() * 49));
-  return {
-    status: "sent",
-    fortune: site.fortunes[Math.floor(Math.random() * site.fortunes.length)],
-    lucky: [...lucky].sort((a, b) => a - b),
-  };
-}
-
-export async function placeOrder(_previous: OrderState, data: FormData): Promise<OrderState> {
+export async function sendMessage(_previous: ContactState, data: FormData): Promise<ContactState> {
   // Only bots fill in the hidden field. Let them think it worked.
-  if (text(data, "website")) return received();
+  if (text(data, "website")) return { status: "sent" };
 
   const values: Values = {
     name: text(data, "name").replace(/\s+/g, " "),
@@ -40,7 +28,7 @@ export async function placeOrder(_previous: OrderState, data: FormData): Promise
   };
 
   const copy = site.form.errors;
-  const errors: OrderState["errors"] = {};
+  const errors: ContactState["errors"] = {};
   if (!values.name) errors.name = copy.name;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = copy.email;
   if (!values.message) errors.message = copy.message;
@@ -49,7 +37,7 @@ export async function placeOrder(_previous: OrderState, data: FormData): Promise
   }
   if (Object.keys(errors).length > 0) return { status: "invalid", values, errors };
 
-  const subject = `New order from ${values.name}${values.kinds.length ? `: ${values.kinds.join(", ")}` : ""}`;
+  const subject = `Portfolio message from ${values.name}${values.kinds.length ? `: ${values.kinds.join(", ")}` : ""}`;
   const body = `${values.message}\n\n${values.name}\n${values.email}`;
 
   const { RESEND_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL } = process.env;
@@ -82,5 +70,5 @@ export async function placeOrder(_previous: OrderState, data: FormData): Promise
     console.error("Contact email failed.", error);
     return { status: "failed", values };
   }
-  return received();
+  return { status: "sent" };
 }

@@ -3,8 +3,6 @@
 @theme inline {
   --font-display: var(--font-cormorant), Georgia, serif;
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-mono: var(--font-plex), ui-monospace, monospace;
-  --font-zh: var(--font-noto-sc), "Songti SC", serif;
 }
 
 @theme {
@@ -12,43 +10,26 @@
   --color-ink: #111;
   --color-muted: #6b655c;
   --color-hairline: #d9d3c7;
-  --color-dash: #bdb5a6;
   --color-accent: #a23b32;
 }
 
-/* The table: linen, easing to a close tone for each sheet. */
-:root {
-  --table: #d5ccbd;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-  html[data-table="about"] {
-    --table: #ddd2ba;
-  }
-  html[data-table="experience"] {
-    --table: #d0bbad;
-  }
-  html[data-table="projects"] {
-    --table: #c4c9b9;
-  }
-}
-
 @layer base {
+  html {
+    scroll-snap-type: y mandatory;
+  }
   body {
-    background: var(--table);
+    background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     line-height: 1.6;
-    transition: background-color 900ms ease;
     -webkit-font-smoothing: antialiased;
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 4px;
   }
-  main:focus {
+  main:focus,
+  h2:focus {
     outline: none;
   }
   ::selection {
@@ -57,23 +38,6 @@
 }
 
 @layer components {
-  .mono-label {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    line-height: 1.5;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-
-  .small-caps {
-    font-family: var(--font-display);
-    font-size: 1.3rem;
-    font-weight: 500;
-    line-height: 1.3;
-    font-variant-caps: all-small-caps;
-    letter-spacing: 0.06em;
-  }
-
   .skip-link {
     position: fixed;
     z-index: 50;
@@ -88,67 +52,50 @@
     transform: none;
   }
 
-  /* Sheets */
-  .table-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1248px);
-    justify-content: center;
-    gap: 56px;
-    padding: 56px 24px;
+  .page {
+    position: relative;
+    overflow-x: clip;
+  }
+  /* The side padding always leaves the margins free for the line. */
+  .wrap {
+    width: 100%;
+    max-width: 1320px;
+    margin-inline: auto;
+    padding-inline: clamp(34px, 8vw, 112px);
   }
 
-  .sheet {
-    position: relative;
+  /* One page. It can outgrow the window, and then scrolls normally until its end. */
+  .screen {
     display: flex;
     flex-direction: column;
-    min-height: min(860px, 100svh);
-    padding: 64px 76px 48px 90px;
-    scroll-margin-top: 20px;
-    background: var(--color-paper);
-    border-left: 14px solid var(--color-accent);
-    box-shadow: 0 1px 2px rgb(60 45 30 / 0.12), 0 8px 24px rgb(60 45 30 / 0.1);
-    transition: transform 600ms ease, box-shadow 600ms ease;
+    justify-content: center;
+    min-height: 100svh;
+    padding-block: 84px 64px;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
-  .sheet::before,
-  .sheet::after {
-    content: "";
-    position: absolute;
+  /* Search lands clear of the navigation, and for jobs, of the section heading too. */
+  .screen article {
+    scroll-margin-top: 96px;
+  }
+  .screen .job {
+    scroll-margin-top: 220px;
+  }
+  /* Only the middle is covered, so the line shows in the margins. */
+  .site-nav {
+    position: fixed;
+    z-index: 10;
+    inset: 0 0 auto;
     pointer-events: none;
   }
-  .sheet::before {
-    inset: 20px;
-    border: 1px solid var(--color-ink);
+  .site-nav .wrap > * {
+    pointer-events: auto;
   }
-  .sheet::after {
-    inset: 25px;
-    border: 1px solid rgb(162 59 50 / 0.55);
-  }
-
-  @media (max-width: 767px) {
-    .table-top {
-      gap: 28px;
-      padding: 0 0 28px;
-    }
-    .sheet {
-      min-height: 0;
-      padding: 36px 28px 32px;
-    }
-    .sheet::before {
-      inset: 8px;
-    }
-    .sheet::after {
-      inset: 12px;
-    }
+  .nav-link[aria-current] {
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .sheet[data-lifted] {
-      transform: translateY(-5px);
-      box-shadow: 0 2px 4px rgb(60 45 30 / 0.12), 0 20px 48px rgb(60 45 30 / 0.2);
-    }
-  }
-
-  /* Links */
   .nav-link,
   .text-link {
     display: inline-flex;
@@ -157,190 +104,232 @@
     text-underline-offset: 6px;
     cursor: pointer;
   }
-  .nav-link {
-    text-transform: inherit;
-    letter-spacing: inherit;
-  }
   .text-link {
     text-decoration: underline;
-    text-decoration-color: var(--color-dash);
+    text-decoration-color: var(--color-hairline);
   }
   .nav-link:hover,
   .text-link:hover {
     color: var(--color-accent);
     text-decoration: underline;
   }
-
-  /* Cover */
-  .tag,
-  .open-tag {
-    border: 1px solid var(--color-accent);
-    color: var(--color-accent);
+  /* Details: a closed box that extends downwards with the info inside it */
+  .more {
+    max-width: 36em;
+    margin-top: 1rem;
+    border: 1px solid var(--color-hairline);
   }
-  .tag {
-    align-self: center;
-    padding: 0.1rem 0.5rem;
-    font-size: 0.65rem;
-    white-space: nowrap;
+  .more:hover,
+  .more[open] {
+    border-color: var(--color-muted);
   }
-  .open-tag {
-    align-self: flex-end;
-    margin-bottom: 1.25rem;
-    padding: 0.35rem 0.75rem;
-    animation: open-glow 1.8s ease 1.3s 1 both;
-  }
-  @keyframes open-glow {
-    40% {
-      box-shadow: 0 0 0 4px rgb(162 59 50 / 0.12), 0 0 22px rgb(162 59 50 / 0.45);
-    }
-  }
-
-  /* A 1346 × 467 window onto the 1672 × 941 drawing, starting at (165, 262). */
-  .storefront {
-    position: relative;
-    width: 100%;
-    max-width: 620px;
-    aspect-ratio: 1346 / 467;
-  }
-  /* The blend sits on the clipped box: clipping isolates whatever is inside it. */
-  .storefront-art {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    mix-blend-mode: multiply;
-    animation: draw-in 1.4s cubic-bezier(0.6, 0, 0.3, 1) both;
-  }
-  .storefront-art img {
-    position: absolute;
-    top: -56.1%;
-    left: -12.26%;
-    width: 124.22%;
-    max-width: none;
-    height: auto;
-    /* The drawing's paper is just off-white; push it to pure white so multiply hides it. */
-    filter: brightness(1.05);
-  }
-  @keyframes draw-in {
-    from {
-      clip-path: inset(0 100% 0 0);
-    }
-    to {
-      clip-path: inset(0);
-    }
-  }
-  .storefront-door {
-    position: absolute;
-    top: 53.5%;
-    left: 46.6%;
-    width: 7%;
-    height: 39%;
-    transition: background-color 200ms ease;
-  }
-  .storefront-door::after {
-    content: "";
-    position: absolute;
-    inset: -4px -12px;
-  }
-  .storefront-door:hover {
-    background: rgb(162 59 50 / 0.16);
-  }
-
-  /* Courses and projects */
-  article {
-    scroll-margin-top: 32px;
-  }
-  .dish {
-    position: relative;
-  }
-  .dish-button {
+  .more summary {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.35rem 1rem;
-    width: 100%;
-    text-align: left;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding-inline: 1rem;
+    font-weight: 500;
+    list-style: none;
     cursor: pointer;
   }
-  /* The whole entry opens the ticket, not only its first line. */
-  .dish-button::after {
-    content: "";
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+  .more summary:hover {
+    color: var(--color-accent);
+  }
+  .more summary svg {
+    width: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  .more[open]:not([data-closing]) summary svg {
+    transform: rotate(180deg);
+  }
+
+  /* The line, and what is drawn on it */
+  .ink-line {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
   }
-  .dish:hover .dish-mark,
-  .dish:hover .leader {
-    color: var(--color-accent);
-    border-color: var(--color-accent);
+  /* About: titled blocks, each under its own rule */
+  .blocks {
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    font-size: 0.95rem;
   }
-  .leader {
-    flex: 1 1 2rem;
-    min-width: 2rem;
-    border-bottom: 2px dotted var(--color-dash);
-    transition: border-color 200ms ease;
+  /* Stands on the line, so it cancels the padding below the blocks. */
+  .desk {
+    display: grid;
+    align-self: end;
+    margin-bottom: -2.5rem;
   }
-  .dish-mark {
-    position: relative;
-    width: 13px;
-    height: 13px;
-    color: var(--color-muted);
+  .desk .sketch {
+    max-width: 374px;
   }
-  .dish-mark::before,
-  .dish-mark::after {
-    content: "";
-    position: absolute;
-    top: 6px;
-    left: 0;
-    width: 13px;
-    height: 1px;
-    background: currentColor;
-    transition: transform 200ms ease;
+  .blocks > section {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-hairline);
   }
-  .dish-mark::after {
-    transform: rotate(90deg);
+  .blocks h3 {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    line-height: 1.25;
   }
-  [aria-expanded="true"] .dish-mark::after {
-    transform: none;
-  }
-  .dish-date {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: baseline;
-    gap: 1rem;
-  }
-  @media (max-width: 639px) {
-    .dish-date {
-      flex-basis: 100%;
+  @media (min-width: 768px) {
+    .blocks {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 2rem;
+    }
+    /* The desk fills the open corner, reaching up under the block above it. */
+    .blocks > section:nth-child(3) {
+      grid-area: 1 / 3;
+    }
+    .desk {
+      grid-area: 1 / 3 / 3 / 4;
+      /* On wide windows it moves out past the text, as far as the line is still flat. */
+      --out: clamp(0px, (100vw - 1280px) * 0.35, 72px);
+      margin: 0 calc(-1 * var(--out)) -3rem calc(var(--out) - 1.75rem);
     }
   }
 
-  .drawer {
+  /* The strip is a little wider than the text, to leave room for focus outlines. */
+  .strip {
+    --bleed: 12px;
     display: grid;
-    grid-template-rows: 0fr;
-    visibility: hidden;
-    transition: grid-template-rows 200ms ease, visibility 200ms;
+    grid-auto-flow: column;
+    grid-auto-columns: 100%;
+    margin-inline: calc(-1 * var(--bleed));
+    padding-top: 1.5rem;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
   }
-  .drawer[data-open="true"] {
-    grid-template-rows: 1fr;
-    visibility: visible;
+  .strip::-webkit-scrollbar {
+    display: none;
   }
-  .drawer > div {
-    min-height: 0;
-    overflow: hidden;
+  .job {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 1.25rem;
+    padding-inline: var(--bleed);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
-  .ticket {
-    margin-top: 1.5rem;
-    padding: 1.25rem 1.5rem 1.5rem;
-    background: #f3eee4;
-    border: 1px dashed var(--color-dash);
+  .arrow {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    cursor: pointer;
+  }
+  .arrow svg {
+    width: 32px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  .arrow:hover {
+    color: var(--color-accent);
+  }
+  .arrow[aria-disabled="true"] {
+    color: var(--color-hairline);
+    cursor: default;
+  }
+  .sketch {
+    display: block;
+    width: 100%;
+    margin-inline: auto;
+    align-self: end;
+    max-width: calc(min(var(--tall) * 1px, 34svh) * var(--ratio));
+    overflow: visible;
+  }
+  /* --unit is one CSS pixel in the drawing's own units, so every drawing has the same pen. */
+  .ink {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: calc(1.4px * var(--unit));
+    stroke-linejoin: round;
+  }
+  .ink.fine {
+    stroke-width: calc(0.75px * var(--unit));
+  }
+  .ink.solid {
+    fill: var(--color-paper);
+  }
+  .dark {
+    fill: #5c5953;
+  }
+  .silver {
+    fill: #dedbd4;
+  }
+  .light,
+  .sticker-text {
+    fill: var(--color-paper);
+  }
+  .sticker-text {
+    font-family: var(--font-sans);
+    text-anchor: middle;
+  }
+  .sticker-text.duke {
+    font-family: var(--font-display);
+  }
+  .glass,
+  .train,
+  .sun {
+    fill: var(--color-accent);
+  }
+  @media (min-width: 900px) {
+    .strip {
+      padding-top: 2.5rem;
+    }
+    .job {
+      grid-template: 1fr / minmax(0, 5fr) minmax(0, 6fr);
+      gap: 4rem;
+      /* Room for open details, so opening them moves nothing. */
+      min-height: min(500px, 60svh);
+    }
+    .sketch {
+      max-width: calc(min(var(--tall) * 1px, 54svh) * var(--ratio));
+    }
   }
 
-  /* Order form */
-  .order-pad {
-    padding: 1.5rem;
-    background: #fffdf9;
-    border: 1px solid var(--color-ink);
+  @media (min-width: 900px) and (max-height: 800px) {
+    .screen {
+      padding-block: 72px 44px;
+    }
+    .strip {
+      padding-top: 1.25rem;
+    }
   }
-  .order-field {
+
+  /* Pages with dropdowns hold their top still, so opening one only extends downwards. */
+  .screen.pinned {
+    justify-content: flex-start;
+    padding-top: max(84px, 12svh);
+  }
+
+  /* The line stops just short of these words, level with the middle of them. */
+  .last-stop {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    line-height: 1;
+    white-space: nowrap;
+    transform: translateY(50%);
+  }
+
+  /* Contact form */
+  .field {
     display: block;
     width: 100%;
     min-height: 44px;
@@ -349,85 +338,40 @@
     border-bottom: 1px solid var(--color-muted);
     border-radius: 0;
   }
-  textarea.order-field {
+  textarea.field {
     resize: vertical;
   }
-  .order-field::placeholder {
+  .field::placeholder {
     color: var(--color-muted);
     opacity: 1;
   }
-  .order-field:focus-visible {
+  .field:focus-visible {
     outline: none;
     border-color: var(--color-accent);
-    box-shadow: 0 1px 0 var(--color-accent), 0 2px 0 var(--color-accent);
+    box-shadow: 0 1px 0 var(--color-accent);
   }
-  .order-field[aria-invalid="true"] {
+  .field[aria-invalid="true"] {
     border-color: var(--color-accent);
   }
   .honeypot {
     position: absolute;
     left: -9999px;
   }
-  .order-submit {
+  .submit {
     margin-top: 1.75rem;
-    width: 100%;
     min-height: 48px;
+    padding-inline: 1.75rem;
     background: var(--color-ink);
     color: var(--color-paper);
     font-weight: 500;
     cursor: pointer;
-    transition: background-color 200ms ease;
   }
-  .order-submit:hover {
-    background: #3a3530;
+  .submit:hover {
+    background: var(--color-accent);
   }
-  .order-submit:disabled {
+  .submit:disabled {
     background: var(--color-muted);
     cursor: progress;
-  }
-
-  .printer {
-    display: grid;
-    grid-template-rows: 1fr;
-    animation: print 900ms steps(14) both;
-  }
-  .printer > div {
-    display: flex;
-    align-items: flex-end;
-    min-height: 0;
-    overflow: hidden;
-  }
-  @keyframes print {
-    from {
-      grid-template-rows: 0fr;
-    }
-  }
-  .printed {
-    width: 100%;
-    padding: 1.5rem;
-    text-align: center;
-    background: #fffdf9;
-    border: 1px dashed var(--color-dash);
-    border-top: 0;
-  }
-  .fortune {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    margin-top: 1.25rem;
-    padding: 1rem 1.5rem;
-    text-align: center;
-    background: #fffdf9;
-    border: 1px solid var(--color-hairline);
-    cursor: pointer;
-    animation: slip-out 500ms ease 1s both;
-  }
-  @keyframes slip-out {
-    from {
-      opacity: 0;
-      transform: translateY(-12px);
-    }
   }
 
   /* Search */
@@ -438,12 +382,11 @@
     color: var(--color-ink);
     background: var(--color-paper);
     border: 1px solid var(--color-ink);
-    border-top: 6px solid var(--color-accent);
-    box-shadow: 0 24px 64px rgb(40 30 20 / 0.3);
+    box-shadow: 0 24px 64px rgb(40 30 20 / 0.25);
     overscroll-behavior: contain;
   }
   .command-bar::backdrop {
-    background: rgb(40 32 24 / 0.35);
+    background: rgb(40 32 24 / 0.3);
   }
   .search-result {
     display: flex;
@@ -454,33 +397,85 @@
   }
   .search-result[aria-selected="true"] {
     background: #eee7da;
-    box-shadow: inset 2px 0 0 var(--color-accent);
-  }
-
-  /* Corner receipt */
-  .corner-receipt {
-    position: fixed;
-    z-index: 20;
-    right: 16px;
-    bottom: 0;
-    width: min(250px, calc(100vw - 32px));
-    background: #fffdf9;
-    border: 1px solid var(--color-dash);
-    border-bottom: 0;
-    box-shadow: 0 0 20px rgb(60 45 30 / 0.15);
-  }
-  .corner-receipt:not(:has([aria-expanded="true"])) {
-    width: auto;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after,
-  ::backdrop {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
+@media (prefers-reduced-motion: no-preference) {
+  html,
+  .strip {
+    scroll-behavior: smooth;
+  }
+
+  .more summary svg {
+    transition: transform 350ms ease;
+  }
+
+  /* Drawings are blank until the line reaches them and they have been swiped to. Without scripts they are simply there. */
+  .page[data-ready] .ink {
+    stroke-dasharray: 1 1.2;
+    transition: stroke-dashoffset 900ms ease-in-out;
+  }
+  .page[data-ready] [data-art]:not([data-inked] [data-seen]) .ink {
+    stroke-dashoffset: 1.1;
+  }
+
+  .glass,
+  .silver,
+  .dark,
+  .light,
+  .sticker-text {
+    transition: opacity 900ms ease 2.3s;
+  }
+  /* The lamp comes on last. */
+  .beam {
+    transition: opacity 500ms ease 3.4s;
+  }
+  .page[data-ready] [data-art]:not([data-inked] [data-seen]) :is(.glass, .silver, .dark, .light, .sticker-text, .beam) {
+    opacity: 0;
+  }
+  .sun {
+    transition: transform 2.5s ease-out 1.6s, opacity 300ms ease 1.6s;
+  }
+  .page[data-ready] [data-art]:not([data-inked] [data-seen]) .sun {
+    opacity: 0;
+    transform: translateY(52px);
+  }
+  [data-inked] [data-seen] .train {
+    animation: cross 11s linear 2.2s infinite both;
+  }
+  .page[data-ready] [data-art]:not([data-inked] [data-seen]) .train {
+    opacity: 0;
+  }
+  @keyframes cross {
+    from {
+      transform: translateX(-72px);
+    }
+    60%,
+    to {
+      transform: translateX(266px);
+    }
+  }
+  .steam {
+    animation: rise 3.5s ease-in-out infinite alternate;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(1px);
+      opacity: 0.35;
+    }
+    to {
+      transform: translateY(-3px);
+    }
+  }
+  .palm {
+    animation: sway 4.5s ease-in-out infinite alternate;
+  }
+  @keyframes sway {
+    from {
+      transform: rotate(-3deg);
+    }
+    to {
+      transform: rotate(4deg);
+    }
   }
 }

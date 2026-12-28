@@ -1,6 +1,6 @@
 # Brandon Cheng · Portfolio
 
-A portfolio laid out as a bound takeout menu. Next.js (App Router), TypeScript and Tailwind, with no other runtime libraries.
+A one-page portfolio drawn with a single line that runs from the name, through each job's city, to the next stop. Next.js (App Router), TypeScript and Tailwind, with no other runtime libraries.
 
 ## Setup
 
@@ -13,10 +13,14 @@ Open http://localhost:3000. `npm run build` makes a production build and `npm ru
 
 ## Editing
 
-- **All copy**, including the Chinese strings, menu codes and fortunes: `content/site.ts`
+- **All copy**: `content/site.ts`
 - **Colors, spacing and motion**: `app/globals.css`
-- **Sheets and interactions**: `components/menu/`
-- **Storefront drawing**: `public/new-city.png`. The crop and the clickable door are positioned for this 1672 × 941 file, under `.storefront` in `app/globals.css`.
+- **Drawings** (Duke Chapel, New York, San Jose): `components/site/Sketch.tsx`
+- **The line**: `components/site/InkLine.tsx`. It runs along the bottom of every element marked `data-ground` and stops at `data-line-end`.
+- **Pages**: each `.screen` in `app/page.tsx` is one page that scrolling locks onto.
+- **Experience slider**: `components/site/Experience.tsx`
+
+To add a job, add it to the top of `jobs` (newest first) in `content/site.ts`, add its `id` to the `Job` type, and add a drawing under the same `id` in `Sketch.tsx`.
 
 ## Contact form email
 
@@ -25,7 +29,7 @@ The form sends through [Resend](https://resend.com). Copy `.env.example` to `.en
 | Variable | Required | What it is |
 | --- | --- | --- |
 | `RESEND_API_KEY` | yes | API key from the Resend dashboard |
-| `CONTACT_TO_EMAIL` | yes | Where orders are delivered. Stays on the server. |
+| `CONTACT_TO_EMAIL` | yes | Where messages are delivered. Stays on the server. |
 | `CONTACT_FROM_EMAIL` | no | Sender, such as `Portfolio <hello@yourdomain.com>`. The domain must be verified in Resend. |
 
 Without `CONTACT_FROM_EMAIL`, mail comes from Resend's test sender, which only delivers to the email on your own Resend account. Set the same variables in your host's settings when you deploy, and restart the dev server after changing them locally.
@@ -42,13 +46,7 @@ All in `content/site.ts`. To list what's left:
 grep -nE '"[^"]*\[[^]]+\]' content/site.ts
 ```
 
-- [ ] `links.email`: public email address
-- [ ] `links.resume`: add `public/resume.pdf`, then set this to `/resume.pdf`. Until then resume links lead to the order form.
-- [ ] `cover.openTag`: confirm "Summer 2027" and remove the brackets
-- [ ] `about.rows`: graduation year, languages, focus, coursework
-- [ ] `projects.items`: Chameleon's "problem I hit"
-- [ ] `projects.items`: projects two, three and four (name, date, description, tools, ticket)
-- [ ] `projects.items`: real menu codes in place of C1, C2, L4 and L7
-- [ ] `contact.details`: phone number and "Since" year
-- [ ] `fortunes`: eight placeholder fortunes to keep or replace
-- [ ] Chinese wording to check with family: 关于, 经历, 项目, 联系, 谢谢惠顾
+- [ ] `links.email`: public email address. Until then the email link is hidden.
+- [ ] `links.resume`: add `public/resume.pdf`, then set this to `/resume.pdf`. Until then the resume link is hidden.
+- [ ] `projects`: a problem you hit on Chameleon, and one on the CPU
+- [ ] `next`: confirm "Summer 2027" and remove the brackets

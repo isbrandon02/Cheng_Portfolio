@@ -1,52 +1,47 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { isPlaceholder, site, type DishSection } from "@/content/site";
-import { dishButtonId } from "./Dish";
-import { useMenu } from "./MenuProvider";
+import { isPlaceholder, site } from "@/content/site";
+import { useIsMac } from "./useIsMac";
 
-type Target =
-  | { kind: "element"; id: string }
-  | { kind: "dish"; section: DishSection; id: string }
-  | { kind: "link"; href: string };
+type Item = { id: string; title: string; detail: string; group: string; words: string; href?: string };
 
-type Item = { id: string; title: string; detail: string; group: string; words: string; target: Target };
+const { groups } = site.search;
 
-const { groups, actions } = site.search;
+/** A link that isn't filled in yet leads to the contact section instead. */
+const link = (id: keyof typeof site.links, words: string): Item => {
+  const value = site.links[id];
+  const href = id === "email" ? `mailto:${value}` : value;
+  return isPlaceholder(value)
+    ? { id: "contact", title: site.linkLabels[id], detail: "", group: groups.action, words }
+    : { id, title: site.linkLabels[id], detail: "", group: groups.action, words, href };
+};
 
-/** A link that isn't filled in yet leads to the order form instead. */
-const linkOrForm = (value: string, href = value): Target =>
-  isPlaceholder(value) ? { kind: "element", id: "order-name" } : { kind: "link", href };
+const aboutWords = [
+  site.about.line,
+  ...[...site.about.facts, ...site.about.skills].flatMap((block) => [block.title, ...block.items]),
+].join(" ");
 
 const items: Item[] = [
-  ...site.nav.map(({ id, label }) => ({
-    id,
-    title: label,
-    detail: site[id as "about"].heading.subtitle,
-    group: groups.section,
-    words: site[id as "about"].heading.zh,
-    target: { kind: "element" as const, id: `${id}-title` },
+  ...site.sections.map(({ id, title }) => ({ id, title, detail: "", group: groups.section, words: id === "about" ? aboutWords : "" })),
+  ...site.jobs.map((job) => ({
+    id: job.id,
+    title: job.company,
+    detail: job.role,
+    group: groups.job,
+    words: [job.place, job.dates, job.description, ...job.tools, ...Object.values(job.details)].join(" "),
   })),
-  ...site.experience.courses.map((course) => ({
-    id: course.id,
-    title: course.company,
-    detail: course.role,
-    group: groups.experience,
-    words: [course.course, course.dates, course.description, ...course.tools, ...Object.values(course.ticket)].join(" "),
-    target: { kind: "dish" as const, section: "experience" as const, id: course.id },
-  })),
-  ...site.projects.items.map((project) => ({
+  ...site.projects.map((project) => ({
     id: project.id,
     title: project.name,
     detail: project.date,
-    group: groups.projects,
-    words: [project.code, project.description, ...project.tools, ...Object.values(project.ticket)].join(" "),
-    target: { kind: "dish" as const, section: "projects" as const, id: project.id },
+    group: groups.project,
+    words: [project.description, ...project.tools, ...Object.values(project.details)].join(" "),
   })),
-  { id: "resume", title: actions.resume, detail: "", group: groups.action, words: "cv pdf", target: linkOrForm(site.links.resume) },
-  { id: "email", title: actions.email, detail: "", group: groups.action, words: "contact message", target: linkOrForm(site.links.email, `mailto:${site.links.email}`) },
-  { id: "github", title: actions.github, detail: "", group: groups.action, words: "code", target: { kind: "link", href: site.links.github } },
-  { id: "linkedin", title: actions.linkedin, detail: "", group: groups.action, words: "profile", target: { kind: "link", href: site.links.linkedin } },
+  link("resume", "cv pdf"),
+  link("email", "contact message"),
+  link("github", "code"),
+  link("linkedin", "profile"),
 ];
 
 function search(query: string) {
@@ -60,8 +55,10 @@ function search(query: string) {
   return [...byTitle, ...byContent];
 }
 
+/** The search button and the dialog it opens. Also opens with Cmd/Ctrl K and "/". */
 export function CommandBar() {
-  const { searchOpen, setSearchOpen, setDish } = useMenu();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const isMac = useIsMac();
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -80,39 +77,41 @@ export function CommandBar() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen, setSearchOpen]);
+  }, [searchOpen]);
 
-  function choose({ title, target }: Item) {
+  function choose({ id, href }: Item) {
     setSearchOpen(false);
-    if (target.kind === "link") {
-      if (target.href.startsWith("mailto:")) window.location.href = target.href;
-      else window.open(target.href, "_blank", "noopener");
-      return;
-    }
-    if (target.kind === "dish") setDish(target.section, target.id, title, true);
-    // Let the dialog close and the drawers settle, so the page isn't moving while it scrolls.
+    if (href?.startsWith("mailto:")) window.location.href = href;
+    else if (href) window.open(href, "_blank", "noopener");
+    if (href) return;
+    // Wait for the dialog to close and hand focus back before moving it.
     window.setTimeout(() => {
-      const id = target.kind === "dish" ? dishButtonId(target.id) : target.id;
-      const element = document.getElementById(id);
-      (element?.closest(target.kind === "dish" ? "article" : "[data-sheet]") ?? element)?.scrollIntoView({
-        block: "start",
-      });
-      element?.focus({ preventScroll: true });
-    }, 240);
+      const target = document.getElementById(id);
+      const details = target?.querySelector("details");
+      if (target?.tagName === "ARTICLE" && details) details.open = true;
+      target?.scrollIntoView({ block: "start" });
+      target?.querySelector<HTMLElement>("h2, summary")?.focus({ preventScroll: true });
+    }, 50);
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className="command-bar"
-      aria-label={site.search.title}
-      onClose={() => setSearchOpen(false)}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) setSearchOpen(false);
-      }}
-    >
-      {searchOpen && <SearchPanel onChoose={choose} />}
-    </dialog>
+    <>
+      <button type="button" className="nav-link gap-2" onClick={() => setSearchOpen(true)}>
+        {site.search.button}
+        <kbd className="hidden font-sans text-muted md:inline">{isMac === null ? "" : isMac ? "⌘K" : "Ctrl K"}</kbd>
+      </button>
+      <dialog
+        ref={dialog}
+        className="command-bar"
+        aria-label={site.search.title}
+        onClose={() => setSearchOpen(false)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setSearchOpen(false);
+        }}
+      >
+        {searchOpen && <SearchPanel onChoose={choose} />}
+      </dialog>
+    </>
   );
 }
 
@@ -138,11 +137,11 @@ function SearchPanel({ onChoose }: { onChoose: (item: Item) => void }) {
         aria-expanded={results.length > 0}
         aria-controls="search-results"
         aria-autocomplete="list"
-        aria-activedescendant={results[active] ? `result-${results[active].id}` : undefined}
+        aria-activedescendant={results[active] ? `result-${active}` : undefined}
         autoComplete="off"
         spellCheck={false}
         placeholder={site.search.placeholder}
-        className="order-field font-display text-2xl"
+        className="field font-display text-2xl"
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
@@ -166,8 +165,8 @@ function SearchPanel({ onChoose }: { onChoose: (item: Item) => void }) {
       >
         {results.map((item, index) => (
           <li
-            key={item.id}
-            id={`result-${item.id}`}
+            key={`${item.group}-${item.title}`}
+            id={`result-${index}`}
             role="option"
             aria-selected={index === active}
             className="search-result"
@@ -176,7 +175,7 @@ function SearchPanel({ onChoose }: { onChoose: (item: Item) => void }) {
           >
             <span className="font-display text-xl leading-tight">{item.title}</span>
             <span className="hidden text-sm text-muted sm:inline">{item.detail}</span>
-            <span className="mono-label ml-auto text-muted">{item.group}</span>
+            <span className="ml-auto text-sm text-muted">{item.group}</span>
           </li>
         ))}
       </ul>
@@ -188,7 +187,7 @@ function SearchPanel({ onChoose }: { onChoose: (item: Item) => void }) {
           </div>
         )}
       </div>
-      <p className="mt-3 hidden border-t border-dashed border-dash pt-3 font-mono text-[0.7rem] text-muted sm:block">
+      <p className="mt-3 hidden border-t border-hairline pt-3 text-xs text-muted sm:block">
         {site.search.hint}
       </p>
     </div>
