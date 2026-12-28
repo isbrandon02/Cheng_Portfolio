@@ -442,6 +442,11 @@
   .page[data-ready] [data-art]:not([data-inked] [data-seen]) .train {
     opacity: 0;
   }
+  /* Rubbing out is quick, and everything goes together. */
+  .page[data-ready] [data-art]:not([data-inked] [data-seen]) :is(.ink, .glass, .silver, .dark, .light, .sticker-text, .beam, .sun) {
+    transition-duration: 350ms;
+    transition-delay: 0s !important;
+  }
   @keyframes cross {
     from {
       transform: translateX(-72px);

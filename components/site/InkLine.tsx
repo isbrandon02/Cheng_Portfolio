@@ -3,7 +3,9 @@
 import { useEffect, useRef } from "react";
 
 /** Fastest the pen moves, in pixels per millisecond, so a jump down the page still looks drawn. */
-const FASTEST = 3.4;
+const DRAW = { fastest: 2.3, ease: 180 };
+/** Rewinding is quicker, or the page would be out of sight before its line had gone. */
+const REWIND = { fastest: 7, ease: 70 };
 
 /** Scroll position against length drawn. Both only ever increase. */
 type Key = { scroll: number; length: number };
@@ -26,8 +28,9 @@ export function InkLine() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let keys: Key[] = [];
     let grounds: Ground[] = [];
-    /** Furthest point reached, counted in keys, so ink stays put when the layout changes. */
+    /** Point reached, counted in keys. Only scrolling up takes it back, so opening details doesn't. */
     let reached = 0;
+    let scrolled = window.scrollY;
     let shown = 0;
     let frame = 0;
     let last = 0;
@@ -93,7 +96,9 @@ export function InkLine() {
           : next < 0
             ? last
             : next - 1 + (window.scrollY - keys[next - 1].scroll) / Math.max(1, keys[next].scroll - keys[next - 1].scroll);
-      reached = reduced.matches ? last : Math.max(reached, now);
+      const up = window.scrollY < scrolled;
+      scrolled = window.scrollY;
+      reached = reduced.matches ? last : up ? Math.min(reached, now) : Math.max(reached, now);
       const from = Math.min(Math.floor(reached), last - 1);
       return keys[from].length + (keys[from + 1].length - keys[from].length) * (reached - from);
     };
@@ -103,12 +108,16 @@ export function InkLine() {
       last = now;
       const goal = target();
       const gap = goal - shown;
+      const { fastest, ease } = gap < 0 ? REWIND : DRAW;
       shown =
         reduced.matches || Math.abs(gap) < 0.5
           ? goal
-          : shown + Math.sign(gap) * Math.min(Math.abs(gap) * (1 - Math.exp(-elapsed / 130)), FASTEST * elapsed);
+          : shown + Math.sign(gap) * Math.min(Math.abs(gap) * (1 - Math.exp(-elapsed / ease)), fastest * elapsed);
       line.current?.setAttribute("stroke-dasharray", `${shown} 99999`);
-      for (const { element, starts } of grounds) if (shown >= starts) element.setAttribute("data-inked", "");
+      for (const { element, starts } of grounds) {
+        if (shown >= starts) element.setAttribute("data-inked", "");
+        else if (gap < 0) element.removeAttribute("data-inked");
+      }
       frame = shown === target() ? 0 : requestAnimationFrame(tick);
       if (!frame) last = 0;
     };
